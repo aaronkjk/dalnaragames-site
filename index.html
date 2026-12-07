@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>달나라 게임즈 | 1인 게임 스튜디오</title>
-<meta name="description" content="1인 게임 스튜디오 달나라 게임즈. 작품 7개(구글 플레이 출시 1 · 비공개 테스트 6).">
+<meta name="description" content="1인 게임 스튜디오 달나라 게임즈. 게임 9개(8개는 구글 플레이·App Store에 출시)와 앱 3개를 만들어요.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="달나라 게임즈">
 <meta property="og:title" content="달나라 게임즈 | 1인 게임 스튜디오">
-<meta property="og:description" content="1인 게임 스튜디오 달나라 게임즈. 작품 7개(구글 플레이 출시 1 · 비공개 테스트 6).">
+<meta property="og:description" content="1인 게임 스튜디오 달나라 게임즈. 게임 9개(8개는 구글 플레이·App Store에 출시)와 앱 3개를 만들어요.">
 <meta property="og:image" content="https://dalnaragames.com/assets/og.jpg?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -28,14 +28,15 @@
 <link rel="alternate" hreflang="en" href="https://dalnaragames.com/en/">
 <link rel="alternate" hreflang="zh-HK" href="https://dalnaragames.com/zh-TW/">
 <link rel="alternate" hreflang="x-default" href="https://dalnaragames.com/en/">
-<script src="./lang.js?v=51ce08df"></script>
+<script src="./lang.js?v=591ab5f5"></script>
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="./assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="./assets/favicon-16.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
-<link rel="preload" href="assets/site/fonts/title.woff2?v=51ce08df" as="font" type="font/woff2" crossorigin>
-<style>@view-transition{navigation:auto}@font-face{font-family:'DN Title';font-weight:400;font-display:swap;src:url(assets/site/fonts/title.woff2?v=51ce08df) format('woff2')}</style>
-<link rel="stylesheet" href="assets/v2/v2.css?v=efbaecb0">
+<link rel="preload" href="assets/site/fonts/title.woff2?v=591ab5f5" as="font" type="font/woff2" crossorigin>
+<style>@view-transition{navigation:auto}@font-face{font-family:'DN Title';font-weight:400;font-display:swap;src:url(assets/site/fonts/title.woff2?v=591ab5f5) format('woff2')}</style>
+<link rel="stylesheet" href="assets/v2/v2.css?v=2a7c8548">
+<script type="application/json" id="dn-v2">{"moon": ["삭", "초승달", "상현달", "차오르는 달", "보름달", "기우는 달", "하현달", "그믐달"], "unit": "번", "say": "{n}번 튀었어요", "rec": ". 최고 기록이에요", "best": "최고 {n}번", "sndfail": "잠깐 안 불러와져요. 다시 눌러 볼까요?", "loc": "ko-KR"}</script>
 <script>
   /* 이 브라우저에서 처음 오신 분만 1.5초 불러오기(다른 쪽과 같은 기억 dn-seen-site), 다음부터는 먹 번짐만. 주소에 ?intro를 붙이면 늘 처음부터
      밝게·어둡게도 다른 쪽과 같은 기억(dn-mode)을 그리기 전에 붙임 */
@@ -79,9 +80,9 @@
 </script>
 <script>
   /* 움직이는 그림(main.js)은 importmap을 아는 브라우저에서만 부름(모르는 곳에서 부르면 'gsap'을 못 찾는 오류가 남). 쪽을 다 읽은 뒤에 돌게 main.js가 기다림 */
-  (function () { if (!window.__v2im) return; var s = document.createElement('script'); s.type = 'module'; s.src = 'assets/v2/main.js?v=efbaecb0'; document.head.appendChild(s); })();
+  (function () { if (!window.__v2im) return; var s = document.createElement('script'); s.type = 'module'; s.src = 'assets/v2/main.js?v=2a7c8548'; document.head.appendChild(s); })();
 </script>
-<script src="assets/v2/page.js?v=efbaecb0" defer></script>
+<script src="assets/v2/page.js?v=2a7c8548" defer></script>
 </head>
 <body>
 <a class="skip" href="#games-h">게임 목록으로 건너뛰기</a>
@@ -95,10 +96,14 @@
   <a class="brand" href="./" aria-label="달나라 게임즈">
     <img class="logo l-light" src="assets/site/logo-light.webp" width="56" height="56" alt="">
     <img class="logo l-ink" src="assets/site/logo-ink.webp" width="56" height="56" alt="">
-    <span>달나라 게임즈</span>
+    <span lang="ko">달나라 게임즈</span>
   </a>
-  <div class="bar-r">
+  <nav class="bar-nav" aria-label="바로 가기">
     <a class="key go" href="#games-h" data-go="#games-h">게임</a>
+    <a class="nav-l" href="#apps-h" data-go="#apps-h">앱</a>
+    <a class="nav-l" href="#log-h" data-go="#log-h">기록</a>
+  </nav>
+  <div class="bar-r">
     <button class="key snd" type="button" data-sound aria-pressed="false" data-on="소리 켬" data-off="소리 끔" aria-label="소리 끔" id="snd">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="w1" d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       <span class="snd-t" aria-hidden="true">소리 끔</span>
@@ -120,15 +125,15 @@
     </div>
 
     <div class="title">
-      <h1><span class="col c1">달나라</span><span class="col c2">게임즈</span></h1>
-      <div class="c3w"><p class="col c3"><span class="up">1</span>인 게임 스튜디오</p><img class="seal" src="assets/site/seal.webp" width="104" height="104" alt=""></div>
+      <h1><span class="col c1" lang="ko">달나라</span><span class="col c2" lang="ko">게임즈</span></h1>
+      <div class="c3w"><p class="col c3" lang="ko"><span class="up">1</span>인 게임 스튜디오</p><img class="seal" src="assets/site/seal.webp" width="104" height="104" alt=""></div>
     </div>
 
     <p class="moon-cap" id="moonCap"><span class="t-seoul">서울 <b id="clock">--:--</b></span><span class="t-moon">오늘 달 <b id="moonName">-</b></span></p>
 
     <p class="en" lang="en"><span class="en-1">Dalnara Games</span><span class="en-2">A one-person game studio</span></p>
 
-    <p class="hint" id="hint"><svg viewBox="0 0 30 14" aria-hidden="true"><path d="M2 7h24M20 2l6 5-6 5"/></svg>물 위를 옆으로 그으면 돌이 튀어요</p>
+    <p class="hint" id="hint"><svg viewBox="0 0 30 14" aria-hidden="true"><path d="M2 7h24M20 2l6 5-6 5"/></svg>옆으로 그으면 돌이 튀어요</p>
     <p class="score" aria-hidden="true"><span class="n" id="cnt"></span><span class="best" id="best"></span></p>
     <p class="vh" id="say" aria-live="polite"></p>
   </section>
@@ -138,17 +143,81 @@
     <div class="g-wrap">
       <header class="g-head">
         <h2 id="games-h" tabindex="-1"><span class="num">02</span>게임</h2>
-        <p class="g-sum">구글 플레이 출시 <b>1</b>개 · 비공개 테스트 <b>6</b>개</p>
+        <p class="g-sum">출시 <b>8</b>개 · 준비 중 <b>1</b>개</p>
       </header>
-      <ol class="g-list">
-        <li><a href="hanmari/"><span class="no">01</span><span class="nm">한 마리만 더</span><span class="kd">도트 낚시 · 배 타고 물고기 낚아요</span><span class="fx">바다 5곳 · 물고기 76종 · 언어 4개</span><span class="st t">비공개 테스트 중</span></a></li>
-        <li><a href="tongtong/"><span class="no">02</span><span class="nm">통통 물수제비</span><span class="kd">3D 물수제비 · 토끼가 물수제비 떠요</span><span class="fx">장소 8곳 · 돌 27종 · 던지는 방식 4가지</span><span class="st l">정식 출시</span></a></li>
-        <li><a href="delivery/"><span class="no">03</span><span class="nm">계단의 전설</span><span class="kd">도트 계단 배달 · 치킨 들고 계단 올라요</span><span class="fx">라이더 17명 · 이웃 7명 · 이웃 사연 35화</span><span class="st t">비공개 테스트 중</span></a></li>
-        <li><a href="house/"><span class="no">04</span><span class="nm">잡귀야 물러가라</span><span class="kd">도트 한옥 디펜스 · 한옥에서 잡귀 막아요</span><span class="fx">가신 7명 · 귀신 10종 · 이야기 20밤</span><span class="st t">비공개 테스트 중</span></a></li>
-        <li><div><span class="no">05</span><span class="nm">낱말 서랍</span><span class="kd">우리말 단어 분류 퍼즐 · 섞인 낱말 카드를 맞는 서랍에 나눠 넣어요</span><span class="st t">비공개 테스트 중</span></div></li>
-        <li><div><span class="no">06</span><span class="nm">칸칸 그림</span><span class="kd">노노그램 퍼즐 · 숫자를 보고 칸을 칠하면 그림이 나와요</span><span class="st t">비공개 테스트 중</span></div></li>
-        <li><div><span class="no">07</span><span class="nm">젤리 팔레트</span><span class="kd">색 정렬 퍼즐 · 같은 색끼리 병에 모으면 그림이 칠해져요</span><span class="st t">비공개 테스트 중</span></div></li>
+      <div class="g-body">
+        <ol class="g-list">
+          <li class="g-row" data-id="hanmari" data-no="01" data-name="한 마리만 더"><span class="no">01</span><img class="ic" src="assets/icon-hanmari.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><div class="g-txt"><h3 class="nm"><a href="hanmari/"><span class="kw">한 마리만 더</span><span class="arw" aria-hidden="true">→</span><span class="vh"> · 게임 쪽</span></a></h3><p class="kd">도트 낚시 · 배 타고 물고기 낚아요</p><p class="fx">바다 5곳 · 물고기 76종 · 언어 4개</p></div><div class="g-act"><div class="buy"><a class="key st-k" href="https://play.google.com/store/apps/details?id=com.dalnaragames.aquarium&amp;hl=ko" target="_blank" rel="noopener">Google Play<span aria-hidden="true">↗</span><span class="vh"> · 한 마리만 더 (새 창)</span></a><a class="key st-k" href="https://apps.apple.com/kr/app/id6839960998" target="_blank" rel="noopener">App Store<span aria-hidden="true">↗</span><span class="vh"> · 한 마리만 더 (새 창)</span></a></div></div></li>
+          <li class="g-row" data-id="tongtong" data-no="02" data-name="통통 물수제비"><span class="no">02</span><img class="ic" src="assets/icon-tongtong.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><div class="g-txt"><h3 class="nm"><a href="tongtong/"><span class="kw">통통 물수제비</span><span class="arw" aria-hidden="true">→</span><span class="vh"> · 게임 쪽</span></a></h3><p class="kd">3D 물수제비 · 토끼가 돌을 던져 물 위로 튕겨요</p><p class="fx">장소 8곳 · 돌 27종 · 던지는 방식 4가지</p></div><div class="g-act"><div class="buy"><a class="key st-k" href="https://play.google.com/store/apps/details?id=com.dalnaragames.stoneskip&amp;hl=ko" target="_blank" rel="noopener">Google Play<span aria-hidden="true">↗</span><span class="vh"> · 통통 물수제비 (새 창)</span></a><a class="key st-k" href="https://apps.apple.com/kr/app/id6839959887" target="_blank" rel="noopener">App Store<span aria-hidden="true">↗</span><span class="vh"> · 통통 물수제비 (새 창)</span></a></div></div></li>
+          <li class="g-row" data-id="delivery" data-no="03" data-name="계단의 전설"><span class="no">03</span><img class="ic" src="assets/icon-delivery.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><div class="g-txt"><h3 class="nm"><a href="delivery/"><span class="kw">계단의 전설</span><span class="arw" aria-hidden="true">→</span><span class="vh"> · 게임 쪽</span></a></h3><p class="kd">도트 계단 배달 · 치킨 들고 계단 올라요</p><p class="fx">라이더 17명 · 이웃 7명 · 이웃 사연 35화</p></div><div class="g-act"><div class="buy"><a class="key st-k" href="https://play.google.com/store/apps/details?id=com.dalnaragames.chicken&amp;hl=ko" target="_blank" rel="noopener">Google Play<span aria-hidden="true">↗</span><span class="vh"> · 계단의 전설 (새 창)</span></a><a class="key st-k" href="https://apps.apple.com/kr/app/id6839960172" target="_blank" rel="noopener">App Store<span aria-hidden="true">↗</span><span class="vh"> · 계단의 전설 (새 창)</span></a></div></div></li>
+          <li class="g-row" data-id="house" data-no="04" data-name="잡귀야 물러가라"><span class="no">04</span><img class="ic" src="assets/icon-house.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><div class="g-txt"><h3 class="nm"><a href="house/"><span class="kw">잡귀야 물러가라</span><span class="arw" aria-hidden="true">→</span><span class="vh"> · 게임 쪽</span></a></h3><p class="kd">도트 한옥 디펜스 · 한옥에서 잡귀 막아요</p><p class="fx">가신 7명 · 귀신 10종 · 이야기 20밤</p></div><div class="g-act"><div class="buy"><a class="key st-k" href="https://play.google.com/store/apps/details?id=com.dalnaragames.house&amp;hl=ko" target="_blank" rel="noopener">Google Play<span aria-hidden="true">↗</span><span class="vh"> · 잡귀야 물러가라 (새 창)</span></a><a class="key st-k" href="https://apps.apple.com/kr/app/id6839960198" target="_blank" rel="noopener">App Store<span aria-hidden="true">↗</span><span class="vh"> · 잡귀야 물러가라 (새 창)</span></a></div></div></li>
+          <li class="g-row" data-id="wordsort" data-no="05" data-name="낱말 서랍"><span class="no">05</span><img class="ic" src="assets/icon-wordsort.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><div class="g-txt"><h3 class="nm"><span class="kw">낱말 서랍</span></h3><p class="kd">우리말 단어 분류 퍼즐 · 섞인 낱말 카드를 맞는 서랍에 나눠 넣어요</p><p class="fx">판 300개</p></div><div class="g-act"><div class="buy"><a class="key st-k" href="https://play.google.com/store/apps/details?id=com.dalnaragames.wordsort&amp;hl=ko" target="_blank" rel="noopener">Google Play<span aria-hidden="true">↗</span><span class="vh"> · 낱말 서랍 (새 창)</span></a><a class="key st-k" href="https://apps.apple.com/kr/app/id6839960485" target="_blank" rel="noopener">App Store<span aria-hidden="true">↗</span><span class="vh"> · 낱말 서랍 (새 창)</span></a></div></div></li>
+          <li class="g-row" data-id="nonogram" data-no="06" data-name="칸칸 그림"><span class="no">06</span><img class="ic" src="assets/icon-nonogram.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><div class="g-txt"><h3 class="nm"><span class="kw">칸칸 그림</span></h3><p class="kd">노노그램 퍼즐 · 숫자를 보고 칸을 칠하면 그림이 나와요</p><p class="fx">판 261개</p></div><div class="g-act"><div class="buy"><a class="key st-k" href="https://play.google.com/store/apps/details?id=com.dalnaragames.nonogram&amp;hl=ko" target="_blank" rel="noopener">Google Play<span aria-hidden="true">↗</span><span class="vh"> · 칸칸 그림 (새 창)</span></a><a class="key st-k" href="https://apps.apple.com/kr/app/id6839960595" target="_blank" rel="noopener">App Store<span aria-hidden="true">↗</span><span class="vh"> · 칸칸 그림 (새 창)</span></a></div></div></li>
+          <li class="g-row" data-id="colorsort" data-no="07" data-name="젤리 팔레트"><span class="no">07</span><img class="ic" src="assets/icon-colorsort.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><div class="g-txt"><h3 class="nm"><span class="kw">젤리 팔레트</span></h3><p class="kd">색 정렬 퍼즐 · 같은 색끼리 병에 모으면 그림이 칠해져요</p><p class="fx">판 300개</p></div><div class="g-act"><div class="buy"><a class="key st-k" href="https://play.google.com/store/apps/details?id=com.dalnaragames.colorsort&amp;hl=ko" target="_blank" rel="noopener">Google Play<span aria-hidden="true">↗</span><span class="vh"> · 젤리 팔레트 (새 창)</span></a><a class="key st-k" href="https://apps.apple.com/kr/app/id6839960892" target="_blank" rel="noopener">App Store<span aria-hidden="true">↗</span><span class="vh"> · 젤리 팔레트 (새 창)</span></a></div></div></li>
+          <li class="g-row" data-id="starwalk" data-no="08" data-name="별빛 산책"><span class="no">08</span><img class="ic" src="assets/icon-starwalk.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><div class="g-txt"><h3 class="nm"><span class="kw">별빛 산책</span></h3><p class="kd">반려동물 키우기 · 강아지나 고양이를 만들어 같이 지내요</p><p class="fx">강아지 18종 · 고양이 12종 · 언어 4개</p></div><div class="g-act"><div class="buy"><a class="key st-k" href="https://play.google.com/store/apps/details?id=com.dalnaragames.starwalk&amp;hl=ko" target="_blank" rel="noopener">Google Play<span aria-hidden="true">↗</span><span class="vh"> · 별빛 산책 (새 창)</span></a><a class="key st-k" href="https://apps.apple.com/kr/app/id6839960929" target="_blank" rel="noopener">App Store<span aria-hidden="true">↗</span><span class="vh"> · 별빛 산책 (새 창)</span></a></div></div></li>
+          <li class="g-row" data-id="sunset" data-no="09" data-name="해 지는 쪽으로"><span class="no">09</span><img class="ic" src="assets/icon-sunset.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><div class="g-txt"><h3 class="nm"><span class="kw">해 지는 쪽으로</span></h3><p class="kd">노을 러너 · 그림자 없는 소녀가 저녁 길을 달려요</p><p class="fx">판 80개 · 꾸미기 65가지</p></div><div class="g-act"><p class="st p">출시 준비 중</p></div></li>
+        </ol>
+        <div class="g-view" aria-hidden="true">
+          <div class="g-frame">
+            <figure class="g-m" data-id="hanmari"><video muted playsinline loop preload="none" poster="assets/loops/hanmari.webp" width="360" height="640"><source data-src="assets/loops/hanmari.mp4" type="video/mp4"></video><figcaption class="vh">한 마리만 더 게임 화면</figcaption></figure>
+            <figure class="g-m" data-id="tongtong" hidden><video muted playsinline loop preload="none" data-poster="assets/loops/tongtong.webp" width="360" height="640"><source data-src="assets/loops/tongtong.mp4" type="video/mp4"></video><figcaption class="vh">통통 물수제비 게임 화면</figcaption></figure>
+            <figure class="g-m" data-id="delivery" hidden><video muted playsinline loop preload="none" data-poster="assets/loops/delivery.webp" width="360" height="640"><source data-src="assets/loops/delivery.mp4" type="video/mp4"></video><figcaption class="vh">계단의 전설 게임 화면</figcaption></figure>
+            <figure class="g-m" data-id="house" hidden><video muted playsinline loop preload="none" data-poster="assets/loops/house.webp" width="360" height="640"><source data-src="assets/loops/house.mp4" type="video/mp4"></video><figcaption class="vh">잡귀야 물러가라 게임 화면</figcaption></figure>
+            <figure class="g-m" data-id="wordsort" hidden><img data-src="assets/pz/wordsort-ko.webp" alt="" width="360" height="640" decoding="async"><figcaption class="vh">낱말 서랍 게임 화면</figcaption></figure>
+            <figure class="g-m" data-id="nonogram" hidden><img data-src="assets/pz/nonogram-ko.webp" alt="" width="360" height="640" decoding="async"><figcaption class="vh">칸칸 그림 게임 화면</figcaption></figure>
+            <figure class="g-m" data-id="colorsort" hidden><img data-src="assets/pz/colorsort-ko.webp" alt="" width="360" height="640" decoding="async"><figcaption class="vh">젤리 팔레트 게임 화면</figcaption></figure>
+            <figure class="g-m" data-id="starwalk" hidden><img data-src="assets/pz/starwalk-ko.webp" alt="" width="360" height="640" decoding="async"><figcaption class="vh">별빛 산책 게임 화면</figcaption></figure>
+            <figure class="g-m" data-id="sunset" hidden><img data-src="assets/pz/sunset.webp" alt="" width="360" height="640" decoding="async"><figcaption class="vh">해 지는 쪽으로 게임 화면</figcaption></figure>
+          </div>
+          <p class="g-cap"><span class="g-cap-no">01</span><span class="g-cap-n"></span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="apps" id="apps" aria-labelledby="apps-h">
+    <div class="g-wrap">
+      <header class="g-head">
+        <h2 id="apps-h" tabindex="-1"><span class="num">03</span>앱</h2>
+        <p class="g-sum">게임 말고 매일 쓰는 앱도 만들어요.</p>
+      </header>
+      <ul class="a-list">
+        <li class="a-row" data-id="bbakfit"><img class="ic" src="assets/icon-bbakfit.webp" alt="" width="88" height="88" loading="lazy" decoding="async"><div class="a-txt"><p class="a-k">운동 기록</p><h3 class="nm"><span class="kw">빡핏</span></h3><p class="kd">오늘 할 운동과 무게를 알려 줘요</p></div><div class="g-act"><div class="buy"><a class="key st-k" href="https://apps.apple.com/kr/app/id6839912359" target="_blank" rel="noopener">App Store<span aria-hidden="true">↗</span><span class="vh"> · 빡핏 (새 창)</span></a></div><p class="st-n">구글 플레이는 비공개 테스트 중</p></div></li>
+        <li class="a-row" data-id="ikkikong"><img class="ic" src="assets/icon-ikkikong.webp" alt="" width="88" height="88" loading="lazy" decoding="async"><div class="a-txt"><p class="a-k">습관</p><h3 class="nm"><span class="kw">이끼콩</span></h3><p class="kd">이끼 친구와 매일 습관을 체크해요</p></div><div class="g-act"><p class="st p">출시 준비 중</p></div></li>
+        <li class="a-row" data-id="sober"><img class="ic" src="assets/icon-sober.webp" alt="" width="88" height="88" loading="lazy" decoding="async"><div class="a-txt"><p class="a-k">금주 기록</p><h3 class="nm"><span class="kw">금주 n회차</span></h3><p class="kd">광고·구독 없이 술 안 마신 날을 세어 줘요</p></div><div class="g-act"><p class="st p">출시 준비 중</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="log" id="log" aria-labelledby="log-h">
+    <div class="g-wrap">
+      <header class="g-head">
+        <h2 id="log-h" tabindex="-1"><span class="num">04</span>기록</h2>
+        <p class="g-sum">2026년에 한 일을 최근 것부터 적어요.</p>
+      </header>
+      <ol class="l-list">
+        <li><time datetime="2026-12-07">12.07</time><p>「계단의 전설」「낱말 서랍」을 App Store에 냈어요. 게임 8개가 두 스토어에 다 나왔어요</p></li>
+        <li><time datetime="2026-12-04">12.04</time><p>「통통 물수제비」를 App Store에 냈어요</p></li>
+        <li><time datetime="2026-12-02">12.02</time><p>App Store에 게임 5개를 냈어요. 「한 마리만 더」「잡귀야 물러가라」「칸칸 그림」「젤리 팔레트」「별빛 산책」</p></li>
+        <li><time datetime="2026-12-01">12.01</time><p>첫 앱 「빡핏」을 App Store에 냈어요</p></li>
+        <li><time datetime="2026-12-01">12.01</time><p>「계단의 전설」「잡귀야 물러가라」를 구글 플레이에 냈어요</p></li>
       </ol>
+      <details class="l-more"><summary>지난 기록 13개 더 보기</summary>
+      <ol class="l-list">
+        <li><time datetime="2026-11-27">11.27</time><p>「한 마리만 더」를 구글 플레이에 냈어요</p></li>
+        <li><time datetime="2026-11-26">11.26</time><p>「통통 물수제비」를 구글 플레이에 냈어요</p></li>
+        <li><time datetime="2026-11-20">11.20</time><p>퍼즐 셋 비공개 테스트를 시작했어요</p></li>
+        <li><time datetime="2026-11-19">11.19</time><p>네 게임을 업데이트했어요. 시작 화면을 새로 하고 「계단의 전설」「잡귀야 물러가라」는 4개 언어로</p></li>
+        <li><time datetime="2026-11-17">11.17</time><p>홈페이지를 4개 언어로 열었어요</p></li>
+        <li><time datetime="2026-11-17">11.17</time><p>퍼즐 셋 이름을 정했어요</p></li>
+        <li><time datetime="2026-11-17">11.17</time><p>로고를 먹 달토끼와 붉은 도장으로 바꿨어요</p></li>
+        <li><time datetime="2026-11-16">11.16</time><p>네 게임에 광고·결제를 붙인 판을 냈어요</p></li>
+        <li><time datetime="2026-11-15">11.15</time><p>「계단의 전설」「잡귀야 물러가라」 비공개 테스트를 시작했어요</p></li>
+        <li><time datetime="2026-11-12">11.12</time><p>「한 마리만 더」「통통 물수제비」 비공개 테스트를 시작했어요</p></li>
+        <li><time datetime="2026-11-09">11.09</time><p>두 번째 게임 이름을 「통통 물수제비」로 정했어요</p></li>
+        <li><time datetime="2026-11-06">11.06</time><p>첫 게임 이름을 「한 마리만 더」로 정했어요</p></li>
+        <li><time datetime="2026-11-04">11.04</time><p>홈페이지를 열었어요</p></li>
+      </ol></details>
     </div>
   </section>
 </main>
@@ -156,10 +225,10 @@
 <footer class="foot" id="foot">
   <div class="f-wrap">
     <section class="f-bug" id="bug" aria-labelledby="bug-h">
-      <h2 id="bug-h"><span class="num">03</span>버그·의견 보내기</h2>
+      <h2 id="bug-h"><span class="num">05</span>버그·의견 보내기</h2>
       <div class="f-cards">
         <article class="f-card"><h3>버그 알려 주기</h3><p>이상한 점을 찾으면 알려 주세요.</p><a class="seal-k" href="mailto:dalnaragames.official@gmail.com?subject=%5B%EB%B2%84%EA%B7%B8%5D%20">메일 쓰기<span class="vh"> · 버그 알려 주기</span></a></article>
-        <article class="f-card"><h3>게임 의견 보내기</h3><p>바라는 것, 재미있던 것, 아쉬운 것을 보내 주세요.</p><a class="seal-k" href="mailto:dalnaragames.official@gmail.com?subject=%5B%EC%9D%98%EA%B2%AC%5D%20">메일 쓰기<span class="vh"> · 게임 의견 보내기</span></a></article>
+        <article class="f-card"><h3>게임 의견 보내기</h3><p>바라는 점이나 아쉬운 점을 보내 주세요.</p><a class="seal-k" href="mailto:dalnaragames.official@gmail.com?subject=%5B%EC%9D%98%EA%B2%AC%5D%20">메일 쓰기<span class="vh"> · 게임 의견 보내기</span></a></article>
       </div>
       <p class="f-addr"><span class="mail-a" data-copy-src>dalnaragames.official@gmail.com</span><button type="button" class="key copy" data-copy="dalnaragames.official@gmail.com" data-ok="복사했어요" data-pick="주소를 골라 두었어요. 길게 눌러 복사해 주세요">주소 복사</button><span class="copy-msg" aria-live="polite"></span></p>
       <div class="f-more"><a class="f-link" href="contact.html?lang=ko">게임을 골라 문의하기</a><p>SNS 댓글로 남겨도 돼요.</p></div>
@@ -194,7 +263,7 @@
     </div>
 
     <p class="f-biz"><span>달나라 게임즈(Dalnara Games) · 운영 JKCOMMERCE(제이케이 커머스)</span><span>대표 김재경 · 사업자등록번호 874-32-01793</span><span>서울특별시 강동구 올림픽로 820, 4층 401-328호</span><span>© 2026 Dalnara Games</span></p>
-    <p class="f-name" aria-hidden="true"><span>달나라 게임즈</span><img src="assets/site/seal.webp" alt="" width="104" height="104" loading="lazy"></p>
+    <p class="f-name" aria-hidden="true"><span lang="ko">달나라 게임즈</span><img src="assets/site/seal.webp" alt="" width="104" height="104" loading="lazy"></p>
     <p class="f-fps" id="fps" hidden></p>
   </div>
 </footer>

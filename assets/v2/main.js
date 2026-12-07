@@ -12,6 +12,10 @@ function run() {
   window.__v2ok = true; clearTimeout(window.__v2wd);
 
   const $ = (s, r = document) => r.querySelector(s);
+  // 화면 글(네 언어): 쪽 머리의 JSON 칸 dn-v2(만들기 도구가 넣음). 없으면 한국어
+  const T = Object.assign({ moon: ['삭', '초승달', '상현달', '차오르는 달', '보름달', '기우는 달', '하현달', '그믐달'], unit: '번', say: '{n}번 튀었어요', rec: '. 최고 기록이에요',
+    best: '최고 {n}번', sndfail: '잠깐 안 불러와져요. 다시 눌러 볼까요?', loc: 'ko-KR' }, (() => { try { return JSON.parse(document.getElementById('dn-v2').textContent); } catch (e) { return {}; } })());   // 쪽 머리의 JSON 칸(build.py가 언어마다 채움)
+  const unit = (n) => `${n}${T.unit ? `<em>${T.unit}</em>` : ''}`;
   const D = document.documentElement;
   const Q = new URLSearchParams(location.search);
   const FULL = D.classList.contains('intro-full');
@@ -31,7 +35,7 @@ function run() {
   const SYN = 29.530588853, REF = Date.UTC(2000, 0, 6, 18, 14);
   function moonOf(d) {
     const age = (((d - REF) / 864e5) % SYN + SYN) % SYN, k = (1 - Math.cos(2 * Math.PI * age / SYN)) / 2;
-    const names = [[1.5, '삭'], [6.4, '초승달'], [8.9, '상현달'], [13.8, '차오르는 달'], [15.8, '보름달'], [20.6, '기우는 달'], [23.1, '하현달'], [28.0, '그믐달'], [99, '삭']];
+    const M = T.moon, names = [[1.5, M[0]], [6.4, M[1]], [8.9, M[2]], [13.8, M[3]], [15.8, M[4]], [20.6, M[5]], [23.1, M[6]], [28.0, M[7]], [99, M[0]]];
     return { age, k, waxing: age < SYN / 2, name: names.find((n) => age < n[0])[1] };
   }
   function moonPath(r, k, waxing) {
@@ -43,7 +47,7 @@ function run() {
   const MOON = moonOf(new Date());
   if (Q.has('still')) Object.assign(MOON, { k: 1, waxing: true });   // 그림 한 장 만들 때만
   $('#moonName').textContent = MOON.name;
-  const tick = () => { try { $('#clock').textContent = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()); } catch (e) {} };
+  const tick = () => { try { $('#clock').textContent = new Intl.DateTimeFormat(T.loc, { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()); } catch (e) {} };
   tick(); setInterval(tick, 20000);
 
   // ── 불러오기: 진행에 맞춰 초승달 → 보름달(시간 기준이라 화면 빠르기와 상관없음) ──
@@ -74,7 +78,7 @@ function run() {
   }
   function soundFail() {
     soundWanted = false; store.set('dn-sound', '0');
-    showSound(false, '잠깐 안 불러와져요. 다시 눌러 볼까요?');
+    showSound(false, T.sndfail);
     setTimeout(() => { if (!soundWanted) showSound(false); }, 3500);
   }
   showSound(soundWanted);
@@ -91,7 +95,7 @@ function run() {
   // ── 점수 ── (새 물수제비는 지금 홈페이지 놀이와 물리가 달라 최고 기록을 따로 둠)
   const cnt = $('#cnt'), bestEl = $('#best'), hint = $('#hint'), say = $('#say');
   let best = parseInt(store.get('dn-v2-skip-best') || '0', 10) || 0;
-  const showBest = () => { bestEl.textContent = best ? `최고 ${best}번` : ''; };
+  const showBest = () => { bestEl.textContent = best ? T.best.replace('{n}', best) : ''; };
   showBest();
   let thrown = false;
   function userThrew() { if (!thrown) { thrown = true; gsap.to(hint, { opacity: 0, duration: 0.5, overwrite: true }); } }
@@ -146,19 +150,19 @@ function run() {
     if (FULL) load.target = Math.max(load.target, 0.7);
     try {
       hero = mod.createHero(cvs, {
-        lite: LITE, phase: MOON, adapt: !Q.has('fixed'), scale: Q.has('q') ? parseFloat(Q.get('q')) || 1 : 0,
+        lite: LITE, phase: MOON, adapt: !Q.has('fixed'), scale: Q.has('q') ? Math.min(2, Math.max(0.25, parseFloat(Q.get('q')) || 1)) : 0,   // 시험용 ?q= 배율은 0.25~2로만
         onBounce(n, sx, V, auto) {
           if (auto) return;
-          cnt.innerHTML = `${n}<em>번</em>`;
+          cnt.innerHTML = unit(n);
           snd.skip(n, sx, V);
         },
         onSink(n, sx, auto) {
           snd.sink(sx);
           if (auto) return;
-          if (!n) cnt.innerHTML = `0<em>번</em>`;
+          if (!n) cnt.innerHTML = unit(0);
           const rec = n > best;
           if (rec) { best = n; store.set('dn-v2-skip-best', String(best)); showBest(); }
-          say.textContent = `${n}번 튀었어요${rec ? '. 최고 기록이에요' : ''}`;
+          say.textContent = T.say.replace('{n}', n) + (rec ? T.rec : '');
         },
         onDrop(sx) { snd.drop(sx); },
         onLayout() { requestAnimationFrame(placeMoonCap); },

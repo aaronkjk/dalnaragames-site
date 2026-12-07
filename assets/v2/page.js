@@ -49,6 +49,49 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
   }
 
+  /* ── 게임 줄: 손을 올리거나 초점을 두면 넓은 화면 오른쪽 먹 테두리의 화면이 그 게임으로(그림·영상은 고를 때 처음 받음) ── */
+  var rowsG = [].slice.call(document.querySelectorAll('.g-row')), view = document.querySelector('.g-view');
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pick(li) {
+    if (!view || !li || li.classList.contains('on')) return;
+    rowsG.forEach(function (r) { r.classList.toggle('on', r === li); });
+    var id = li.getAttribute('data-id');
+    [].slice.call(view.querySelectorAll('.g-m')).forEach(function (f) {
+      var me = f.getAttribute('data-id') === id, v = f.querySelector('video');
+      if (me) {
+        [].slice.call(f.querySelectorAll('[data-src]')).forEach(function (x) { x.setAttribute('src', x.getAttribute('data-src')); x.removeAttribute('data-src'); });
+        if (v && v.getAttribute('data-poster')) { v.setAttribute('poster', v.getAttribute('data-poster')); v.removeAttribute('data-poster'); }
+        if (v && !v.currentSrc) v.load();
+        f.hidden = false;
+        if (!calm) { f.classList.remove('swap'); void f.offsetWidth; f.classList.add('swap'); }
+        if (v && !calm) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      } else {
+        f.hidden = true;
+        if (v) v.pause();
+      }
+    });
+    var no = view.querySelector('.g-cap-no'), nm = view.querySelector('.g-cap-n');
+    if (no) no.textContent = li.getAttribute('data-no');
+    if (nm) nm.textContent = li.getAttribute('data-name');
+  }
+  rowsG.forEach(function (li) {
+    li.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') pick(li); });
+    li.addEventListener('focusin', function () { pick(li); });
+  });
+  if (rowsG[0] && view) {
+    var c0 = view.querySelector('.g-cap-n'); if (c0) c0.textContent = rowsG[0].getAttribute('data-name');
+    rowsG[0].classList.add('on');
+  }
+
+  /* ── 줄 밑 먹 선: 화면에 들어온 줄부터 그어짐(관찰기가 없는 브라우저는 처음부터 다 그어 둠) ── */
+  var lines = [].slice.call(document.querySelectorAll('.g-row, .a-row, .l-list li'));
+  if (window.IntersectionObserver && !calm) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    lines.forEach(function (l) { io.observe(l); });
+  } else lines.forEach(function (l) { l.classList.add('in'); });
+
   /* ── 메일 주소 복사: 클립보드가 막힌 곳(미리보기 틀 등)에선 주소를 골라 두고 복사 명령으로 ── */
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-copy]');
