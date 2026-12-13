@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>한 줄 법칙 — 회색 상자</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#d9d8d4;color:#1d1d1d;font:15px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:980px;margin:0 auto;padding:8px}
+#top{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:13px}
+#cv{width:100%;height:auto;display:block;background:#ecebe7;touch-action:none;border:1px solid #999}
+#trick{min-height:1.5em;margin:6px 0 0;font-weight:600}
+#trick[data-fb="1"]{font-weight:400}
+#row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+@media(max-width:640px){#row{grid-template-columns:minmax(0,1fr)}}
+section{background:#f4f3f0;border:1px solid #b8b6b0;padding:6px 8px}
+h2{font-size:13px;margin:0 0 4px}
+ul{margin:0;padding-left:18px;font-size:13px}
+#book li.t{color:#7a1d17}#book li.gone,#book li.struck{opacity:.5;text-decoration:line-through}#book i{font-style:normal;font-size:11px;color:#666}
+#form{display:flex;gap:6px;margin-top:6px}
+#say{flex:1;font-size:16px;padding:10px;border:1px solid #888;background:#fff}
+#say[readonly]{background:#e6e5e1}
+button{font-size:15px;padding:10px 14px;border:1px solid #555;background:#fff;min-height:44px}
+button:active{transform:translateY(1px)}
+#hint{font-size:13px;color:#555;margin-top:4px}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+#interp,#flash,#think,#status{font-size:13px;min-height:1.3em}
+#flash{color:#7a1d17}
+.ov{position:fixed;inset:0;background:rgba(30,30,30,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.ov[hidden]{display:none}
+.box{background:#fff;max-width:420px;width:100%;padding:16px;border:1px solid #444}
+.box input{width:100%;font-size:16px;padding:10px;margin:8px 0;border:1px solid #888}
+.box p{font-size:13px;color:#444}
+#calls{font-size:12px;color:#444}
+</style>
+</head>
+<body>
+<main>
+  <div id="top"><span id="goal">한 줄 법칙 · 회색 상자</span><span id="hud"></span></div>
+  <canvas id="cv" width="960" height="540"></canvas>
+  <div id="trick"></div>
+  <div id="think"></div>
+  <form id="form" autocomplete="off"><input id="say" maxlength="60" placeholder="먼저 공을 던져 보세요" readonly><button id="send">쓰기</button></form>
+  <div id="hint">첫 수는 던지기예요. 공을 끌어 당겼다 놓으면 날아가요. 트집은 네 손과 쓰다 지운 글도 본다.</div>
+  <div id="interp"></div><div id="flash"></div><div id="status"></div>
+  <div id="row">
+    <section><h2>트집이 본 것</h2><ul id="seen"></ul></section>
+    <section><h2>법전</h2><ul id="book"></ul></section>
+  </div>
+  <section style="margin-top:8px"><h2>호출·지연 (최근 8개)</h2><ul id="calls"></ul><button id="keyForget" type="button" style="margin-top:6px;font-size:13px;min-height:36px;padding:4px 10px">키 지우기</button></section>
+</main>
+
+<div class="ov" id="keyPanel" hidden><div class="box">
+  <h2>Gemini API 키</h2>
+  <p>이 기기 브라우저에만 저장돼요(저장소·서버로 안 보냄). 호출은 이 기기에서 구글로 바로 가요.</p>
+  <input id="keyInput" type="password" autocomplete="off" placeholder="AIza…">
+  <div id="keyMsg" style="font-size:13px;color:#7a1d17;min-height:1.2em"></div>
+  <button id="keySave" type="button">저장하고 시작</button>
+</div></div>
+
+<div class="ov" id="dc" hidden><div class="box">
+  <h2>트집과 연결이 끊겼어요</h2>
+  <p id="dcWhy"></p>
+  <p>세계는 멈춰 있어요. 대신 움직이는 것은 없어요.</p>
+  <button id="dcRetry" type="button">다시 이을까요?</button> <button id="dcKey" type="button">키 바꾸기</button>
+</div></div>
+
+<div class="ov" id="end" hidden><div class="box">
+  <h2 id="endTitle"></h2>
+  <p id="endSeen"></p>
+  <button id="next" type="button">다음 판</button> <button id="again" type="button">이 판 다시 짓기</button>
+</div></div>
+
+<script>
+// 한 줄 법칙 — 회색 상자 엔진 (기획서 docs/planning/comon_2027_ai_extreme_v3.md 5장)
+// 이 파일은 판단을 하지 않는다: 물리 계산·법 실행·행동 재기·관찰 대조·공정 규칙만.
+// 무엇을 할지(문장→법, 트집의 반격, 판 짓기)는 전부 ai.js가 실제 모델에 묻는다. 폴백 없음.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.OL = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---------- 상수 (기획서 5-6) ----------
+  const W = 960, H = 540;
+  const G_ACCEL = 900;            // 기본 중력 px/s²
+  const UNIT = 60;                // 세기 1 = 초당 60px(속도) 또는 60px/s²(가속)
+  const FORCE_CAP = 25;           // 끌기·밀기·따라가기·힘 세기 상한(양쪽 같음)
+  const GOAL_CAP = FORCE_CAP / 2; // 대상이 구멍인 끌기(목표 직결)는 절반
+  const GOAL_LIFE = 10;           // 목표 직결 법 수명
+  const BLOCK_LIFE = 10;          // 트집의 목표 봉쇄 효과 수명
+  const FREEZE_LIFE = 5;          // 공 속도 0 고정 최대
+  const HOLE_GUARD = 40;          // 구멍 둘레에 트집 물체 금지
+  const TRICK_PER_ROUND = 5;      // 트집 법 판당(첫 법 포함)
+  const WINDOW = 6;               // 반격 창
+  const LIVE_PER_SIDE = 3;        // 살아 있는 법 한쪽 3개
+  const ROUND_LIMIT = 90;         // 무승부
+  const LOSE_FAILS = 3;           // 패배
+  const FIRST_IDLE = 5;           // 첫 판: 5초 안 던지면 R1 출발
+  const IDLE_KEYS = 5;            // 키·던지기 없이 5초면 R 출발
+  const BALL_R = 14, HOLE_R = 22;
+  const FLY_LIMIT = 8;            // 던진 공이 8초 넘게 안 멈추면 출발대로(시험판 값)
+
+  const ACTIONS = ['속성', '충돌', '끌기', '밀기', '힘', '속도', '닿으면', '들어가면', '마다', '생성',
+    '삭제', '바꾸기', '옮기기', '잇기', '표지', '수명', '따라가기', '입자', '말풍선', '시간'];
+  const PROPS = ['무게', '튕김', '마찰', '중력배율', '크기배율', '색', '표정', '투명도', '통과'];
+  const SHAPES = ['네모', '동그라미', '세모'];
+  const CONT = ['속성', '충돌', '끌기', '밀기', '따라가기', '시간', '입자', '수명'];
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const hyp = (x, y) => Math.sqrt(x * x + y * y);
+
+  // ---------- 수식 (eval 쓰지 않음) ----------
+  // 허용: 숫자, + - * / ^ ( ), t, 커서x, 커서y, pi, 함수 sin cos abs min max 거리(A,B) 빠르기(A) 무작위()
+  const FUNCS = { sin: 1, cos: 1, abs: 1, min: 2, max: 2, '거리': 2, '빠르기': 1, '무작위': 0 };
+  const VARS = { t: 1, '커서x': 1, '커서y': 1, pi: 1 };
+  function tokenize(src) {
+    const out = []; let i = 0; const s = String(src);
+    while (i < s.length) {
+      const c = s[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (/[0-9.]/.test(c)) { let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; const n = Number(s.slice(i, j)); if (!isFinite(n)) throw new Error('숫자 모양이 이상함: ' + s.slice(i, j)); out.push({ k: 'n', v: n }); i = j; continue; }
+      if ('+-*/^(),'.includes(c)) { out.push({ k: c }); i++; continue; }
+      if (/[A-Za-z_가-힣]/.test(c)) { let j = i; while (j < s.length && /[A-Za-z_0-9가-힣]/.test(s[j])) j++; out.push({ k: 'id', v: s.slice(i, j) }); i = j; continue; }
+      throw new Error('수식에 쓸 수 없는 글자: ' + c);
+    }
+    return out;
+  }
+  function parseExpr(src) {
+    if (typeof src === 'number') return { t: 'n', v: src };
+    const tk = tokenize(src); let p = 0;
+    const peek = () => tk[p], eat = (k) => { if (!tk[p] || tk[p].k !== k) throw new Error('수식 문법: ' + k + ' 필요'); return tk[p++]; };
+    function prim() {
+      const a = peek(); if (!a) throw new Error('수식이 끝남');
+      if (a.k === 'n') { p++; return { t: 'n', v: a.v }; }
+      if (a.k === '-') { p++; return { t: 'neg', a: pow() }; }
+      if (a.k === '+') { p++; return pow(); }
+      if (a.k === '(') { p++; const e = add(); eat(')'); return e; }
+      if (a.k === 'id') {
+        p++;
+        if (peek() && peek().k === '(') {
+          if (!(a.v in FUNCS)) throw new Error('모르는 함수: ' + a.v);
+          p++; const args = [];
+          if (peek() && peek().k !== ')') { args.push(arg(a.v)); while (peek() && peek().k === ',') { p++; args.push(arg(a.v)); } }
+          eat(')');
+          if (args.length !== FUNCS[a.v]) throw new Error(a.v + ' 인자 수가 ' + FUNCS[a.v] + '개여야 함');
+          return { t: 'f', f: a.v, args };
+        }
+        if (!(a.v in VARS)) throw new Error('모르는 변수: ' + a.v);
+        return { t: 'v', v: a.v };
+      }
+      throw new Error('수식 문법 오류');
+    }
+    function arg(fn) { // 거리·빠르기의 인자는 물체 이름
+      if ((fn === '거리' || fn === '빠르기') && peek() && peek().k === 'id' && !(tk[p + 1] && tk[p + 1].k === '(')) { const id = tk[p++].v; return { t: 'obj', v: id }; }
+      return add();
+    }
+    function pow() { let a = prim(); if (peek() && peek().k === '^') { p++; a = { t: 'b', o: '^', a, b: pow() }; } return a; }
+    function mul() { let a = pow(); while (peek() && (peek().k === '*' || peek().k === '/')) { const o = tk[p++].k; a = { t: 'b', o, a, b: pow() }; } return a; }
+    function add() { let a = mul(); while (peek() && (peek().k === '+' || peek().k === '-')) { const o = tk[p++].k; a = { t: 'b', o, a, b: mul() }; } return a; }
+    const e = add(); if (p !== tk.length) throw new Error('수식 끝에 남은 글자'); return e;
+  }
+  function evalExpr(node, ctx) {
+    switch (node.t) {
+      case 'n': return node.v;
+      case 'neg': return -evalExpr(node.a, ctx);
+      case 'v': return node.v === 'pi' ? Math.PI : node.v === 't' ? ctx.t : node.v === '커서x' ? ctx.cx : ctx.cy;
+      case 'b': { const a = evalExpr(node.a, ctx), b = evalExpr(node.b, ctx); const r = node.o === '+' ? a + b : node.o === '-' ? a - b : node.o === '*' ? a * b : node.o === '/' ? (b === 0 ? 0 : a / b) : Math.pow(a, b); return isFinite(r) ? r : 0; }
+      case 'f': {
+        const A = node.args;
+        if (node.f === '무작위') return ctx.rand();
+        if (node.f === '거리') { const p = ctx.pos(A[0]), q = ctx.pos(A[1]); return p && q ? hyp(p.x - q.x, p.y - q.y) : 0; }
+        if (node.f === '빠르기') { const o = ctx.obj(A[0]); return o ? hyp(o.vx || 0, o.vy || 0) / UNIT : 0; }
+        const v = A.map(a => evalExpr(a, ctx));
+        return node.f === 'sin' ? Math.sin(v[0]) : node.f === 'cos' ? Math.cos(v[0]) : node.f === 'abs' ? Math.abs(v[0]) : node.f === 'min' ? Math.min(v[0], v[1]) : Math.max(v[0], v[1]);
+      }
+      case 'obj': return 0;
+    }
+    return 0;
+  }
+
+  // ---------- 법 검사 (스키마 밖은 실행 안 함 → ai.js가 이유를 붙여 한 번 다시 묻는다) ----------
+  const NUM_FIELDS = ['값', '세기', '각도'];
+  function validateItems(items, world, owner, depth) {
+    const errs = [];
+    if (!Array.isArray(items)) return ['법이 목록이 아님'];
+    items.forEach((it, i) => {
+      const at = `${depth ? '하위 ' : ''}${i + 1}번`;
+      if (!it || !ACTIONS.includes(it.동작)) { errs.push(`${at}: 모르는 동작 ${it && it.동작}`); return; }
+      const names = it.동작 === '생성' ? [] : [it.대상, it.대상2].filter(Boolean);
+      for (const n of names) if (!world.knows(n, items)) errs.push(`${at}: 없는 대상 '${n}'`);
+      if (it.동작 === '삭제' && (it.대상 === '공' || it.대상 === '구멍')) errs.push(`${at}: 공·구멍은 삭제 금지`);
+      if (it.동작 === '바꾸기' && [it.대상, it.대상2].includes('공') && [it.대상, it.대상2].includes('구멍')) errs.push(`${at}: 공과 구멍 맞바꾸기 금지`);
+      if (it.동작 === '속성' && !PROPS.includes(it.속성)) errs.push(`${at}: 모르는 속성 ${it.속성}`);
+      // 세기·값이 비면 실행기는 0으로 돌아 아무 일도 안 생긴다(2026-12-12 실측에서 '3초마다 위로 뛴다'가 세기 없이 와서 무변화) → 다시 묻게 걸러 낸다
+      const blank = (v) => v === undefined || v === null || v === '';
+      if (['힘', '속도', '끌기', '밀기', '따라가기'].includes(it.동작) && blank(it.세기)) errs.push(`${at}: ${it.동작}에 세기가 없음`);
+      if (['시간', '수명', '마다'].includes(it.동작) && blank(it.값) && blank(it.세기)) errs.push(`${at}: ${it.동작}에 값이 없음`);
+      if (it.동작 === '속성' && it.속성 !== '통과' && blank(it.값)) errs.push(`${at}: 속성 ${it.속성}에 값이 없음`);
+      for (const f of NUM_FIELDS) {
+        if (it[f] === undefined || it[f] === null || it[f] === '') continue;
+        if (it.동작 === '속성' && f === '값' && (it.속성 === '색' || it.속성 === '표정' || (it.속성 === '통과' && /^(true|false)$/.test(String(it.값))))) continue; // 통과 값 "false"(실측 R에서 옴)
+        try { parseExpr(it[f]); } catch (e) { errs.push(`${at} ${f}: ${e.message}`); }
+      }
+      if (['닿으면', '들어가면', '마다'].includes(it.동작)) {
+        if (depth > 0) errs.push(`${at}: 조건 안에 조건은 못 넣음`);
+        else errs.push(...validateItems(it.하위 || [], world, owner, 1));
+      }
+    });
+    return errs;
+  }
+
+  // ---------- 세계 ----------
+  function makeObj(o) {
+    const shape = SHAPES.includes(o.모양) ? o.모양 : '네모';
+    const ob = {
+      이름: String(o.이름 || '물체'), 모양: shape,
+      x: clamp(Number(o.x) || 0, 0, W), y: clamp(Number(o.y) || 0, 0, H),
+      w: clamp(Number(o.너비) || 40, 6, W), h: clamp(Number(o.높이) || 40, 6, H),
+      고정: o.고정 !== false, 위험: !!o.위험, 색: o.색 || '#9a9a9a',
+      base: { 무게: num(o.무게, 1), 튕김: num(o.튕김, 0.4), 마찰: num(o.마찰, 0.3), 중력배율: 1, 크기배율: 1, 투명도: 1, 통과: false, 색: o.색 || '#9a9a9a', 표정: '' },
+      vx: 0, vy: 0, 주인: o.주인 || '세계', hidden: false,
+    };
+    if (ob.이름 === '공') { ob.모양 = '동그라미'; ob.w = ob.h = BALL_R * 2; ob.고정 = false; ob.base.튕김 = num(o.튕김, 0.45); }
+    if (ob.이름 === '구멍') { ob.모양 = '동그라미'; ob.w = ob.h = HOLE_R * 2; ob.고정 = true; }
+    if (ob.모양 === '동그라미' && ob.이름 !== '공' && ob.이름 !== '구멍') ob.h = ob.w;
+    ob.p = Object.assign({}, ob.base);
+    return ob;
+  }
+  function num(v, d) { const n = Number(v); return isFinite(n) && v !== null && v !== '' && v !== undefined ? n : d; }
+
+  class World {
+    constructor(seed) {
+      this.objs = []; this.t = 0; this.cursor = { x: W / 2, y: H / 2 };
+      this.laws = []; this.nextLawId = 1; this.timeScale = 1;
+      this.particles = []; this.bubbles = []; this.signs = []; this.springs = [];
+      this.events = []; this.noCollide = new Set();
+      this._seed = seed || 7;
+    }
+    rand() { this._seed = (this._seed * 1103515245 + 12345) % 2147483648; return this._seed / 2147483648; }
+    get(n) { return this.objs.find(o => o.이름 === n && !o.removed); }
+    knows(n, items) {
+      if (n === '나' || n === '전체' || n === '모두') return true;
+      if (this.get(n)) return true;
+      // 같은 법 안에서 생성하는 이름
+      const made = (arr) => (arr || []).some(it => (it.동작 === '생성' && it.이름 === n) || made(it.하위));
+      return made(items);
+    }
+    pos(n) { if (n === '나') return this.cursor; const o = this.get(n); return o ? { x: o.x, y: o.y } : null; }
+    // G가 쓴 물체로 판을 세운다. 필수 물체가 없으면 오류(ai.js가 다시 묻고, 또 실패하면 연결 끊김 화면)
+    build(list) {
+      const errs = [];
+      const objs = (list || []).map(makeObj);
+      for (const need of ['공', '출발대', '구멍']) if (!objs.find(o => o.이름 === need)) errs.push(`필수 물체 '${need}'가 없음`);
+      if (errs.length) return errs;
+      const names = new Set(); for (const o of objs) { let n = o.이름, k = 2; while (names.has(n)) n = o.이름 + k++; o.이름 = n; names.add(n); }
+      this.objs = objs;
+      const pad = this.get('출발대'); pad.고정 = true;
+      this.home = { x: pad.x, y: pad.y - pad.h / 2 - BALL_R - 1 };
+      this.resetBall();
+      const hole = this.get('구멍'); hole.x = clamp(hole.x, 40, W - 40); hole.y = clamp(hole.y, 40, H - 30);
+      return [];
+    }
+    // 공은 던지기 전엔 출발대 위에 붙들려 있다(held). 2026-12-12 실측: 트집의 '밀기 공' 같은 계속 법이 출발대 위 공에 속도를 쌓아
+    // 첫 판 내내 던질 수 없는 판이 나왔다 → 붙든 동안은 어떤 법도 공을 못 움직이고, 던진 뒤부터 법이 공에 닿는다.
+    resetBall() { const b = this.get('공'); b.x = this.home.x; b.y = this.home.y; b.vx = b.vy = 0; b.atHome = true; b.held = true; b.restT = 0; b.flyT = 0; }
+    ctx(lawT) { return { t: lawT, cx: this.cursor.x, cy: this.cursor.y, rand: () => this.rand(), pos: (n) => this.pos(n.v || n), obj: (n) => this.get(n.v || n) }; }
+    ev(e, ctx) { if (e === undefined || e === null || e === '') return null; try { return evalExpr(parseExpr(e), ctx); } catch (_) { return null; } }
+    state() { // 모델에 줄 세계 상태
+      return {
+        물체: this.objs.filter(o => !o.removed && !o.hidden).map(o => ({ 이름: o.이름, 모양: o.모양, x: Math.round(o.x), y: Math.round(o.y), 너비: Math.round(o.w * o.p.크기배율), 높이: Math.round(o.h * o.p.크기배율), 고정: o.고정, 위험: o.위험 || undefined, 주인: o.주인, 튕김: r2(o.p.튕김), 마찰: r2(o.p.마찰), 중력배율: r2(o.p.중력배율) })),
+        나: { 설명: '플레이어 마우스(손가락) 위치', x: Math.round(this.cursor.x), y: Math.round(this.cursor.y) },
+        화면: { 너비: W, 높이: H, 설명: 'x는 오른쪽, y는 아래로 커짐' },
+      };
+    }
+    lawBook() { return this.laws.filter(l => l.state !== 'gone').map(l => ({ 번호: l.id, 주인: l.주인, 문장: l.문장, 해석: l.해석, 상태: l.state === 'held' ? '대기(반격 창)' : '살아 있음' })); }
+  }
+  const r2 = (v) => Math.round(v * 100) / 100;
+
+  // ---------- 공정 규칙 (5-6) ----------
+  function limitFor(it, owner) {
+    // 반환: {cap, life} — cap은 세기 상한, life는 법 수명(초) 상한
+    const a = it.동작, tgt = it.대상, t2 = it.대상2;
+    let cap = FORCE_CAP, life = Infinity;
+    // 목표 직행: 공(또는 '전체')과 구멍을 서로 끌기·따라가기·잇기 — 어느 쪽이 대상이든. 2026-12-12 실측에서 '전체'·잇기로 오는 꼴이 나와 같이 묶었고,
+    // 독립 점검에서 '구멍이 공을 따라간다'(대상=구멍)가 상한 25로 던진 지 0.42초 만에 통과하는 걸 찾아 거꾸로 방향도 묶음
+    const ballSide = (n) => n === '공' || n === '전체' || n === '모두';
+    const pair = (ballSide(tgt) && t2 === '구멍') || (tgt === '구멍' && ballSide(t2));
+    if ((a === '끌기' || a === '따라가기' || a === '잇기') && pair) { cap = GOAL_CAP; life = GOAL_LIFE; }
+    if (owner === '트집') {
+      if (tgt === '구멍' || (t2 === '구멍' && (a === '밀기' || a === '충돌' || a === '생성'))) life = Math.min(life, BLOCK_LIFE);
+      if (a === '충돌' && [tgt, t2].includes('공') && [tgt, t2].includes('구멍')) life = Math.min(life, BLOCK_LIFE);
+      if (a === '속도' && tgt === '공') life = Math.min(life, FREEZE_LIFE);
+      if (a === '속성' && tgt === '공' && (it.속성 === '무게' || it.속성 === '마찰')) life = Math.min(life, BLOCK_LIFE);
+    }
+    return { cap, life };
+  }
+  function lawLife(items, owner) { let l = Infinity; for (const it of items) { l = Math.min(l, limitFor(it, owner).life); for (const s of it.하위 || []) l = Math.min(l, limitFor(s, owner).life); } return l; }
+
+  // ---------- 행동 기록기 (5-4 표) ----------
+  class Recorder {
+    constructor() { this.reset(); }
+    reset() {
+      this.samples = []; this.lastSample = -1; this.zones = {}; this.drags = []; this.drag = null;
+      this.lastKeyT = 0; this.lockedPresses = 0; this.deleted = []; this.peakText = ''; this.text = '';
+      this.fails = []; this.playerLaws = 0; this.trickLaws = 0; this.throws = 0;
+    }
+    pointer(t, x, y, world) {
+      if (t - this.lastSample >= 0.0999) {
+        this.samples.push({ t, x, y }); this.lastSample = t;
+        while (this.samples.length && this.samples[0].t < t - 5) this.samples.shift();
+        for (const o of world.objs) {
+          if (o.removed || o.hidden || o.이름 === '바닥') continue;
+          const inside = Math.abs(x - o.x) <= o.w / 2 + 30 && Math.abs(y - o.y) <= o.h / 2 + 30;
+          const z = this.zones[o.이름] || (this.zones[o.이름] = { 머문초: 0, 들어감: 0, was: false, x: o.x, y: o.y });
+          if (inside) { z.머문초 += 0.1; if (!z.was) z.들어감++; }
+          z.was = inside; z.x = o.x; z.y = o.y;
+        }
+      }
+    }
+    dragStart(t, x, y) { this.drag = { t0: t, pts: [{ t, x, y }], angles: [], holdT: 0, stillSince: t, lx: x, ly: y }; }
+    dragMove(t, x, y, bx, by) {
+      const d = this.drag; if (!d) return;
+      d.pts.push({ t, x, y });
+      const pulled = hyp(bx - x, by - y);
+      if (pulled > 18) {
+        const ang = Math.atan2(by - y, bx - x) * 180 / Math.PI; // 날아갈 방향
+        const sector = sectorName(ang);
+        if (!d.angles.length || d.angles[d.angles.length - 1] !== sector) d.angles.push(sector);
+      }
+      if (hyp(x - d.lx, y - d.ly) < 3) d.holdT += t - (d.lt || t); // 거의 안 움직인 시간
+      d.lx = x; d.ly = y; d.lt = t;
+    }
+    dragEnd(t, ang, power) {
+      const d = this.drag; if (!d) return null; this.drag = null; this.throws++;
+      const rec = { t, 겨눈방향: d.angles.slice(), 바꾼횟수: Math.max(0, d.angles.length - 1), 버틴초: r1(d.holdT), 놓은각도: Math.round(ang), 세기: r2(power), 맞은곳: null, pts: d.pts.filter((_, i) => i % 2 === 0).slice(-20) };
+      this.drags.push(rec); this.lastKeyT = t; return rec;
+    }
+    key(t, value, entered) {
+      this.lastKeyT = t;
+      if (entered) { this.text = ''; this.peakText = ''; this.cut = false; return; }
+      if (value.length > this.text.length) { // 쓰는 중: 가장 길었던 글을 따라감. 지운 뒤 다시 쓰기 시작하면 새로 셈
+        if (this.cut) { this.cut = false; this.peakText = ''; }
+        if (value.length >= this.peakText.length) this.peakText = value;
+      } else if (!this.cut && this.peakText.trim().length >= 2 && value.length <= this.peakText.length / 2) {
+        // 절반 넘게 지우면 '쓰다 지운 글' 하나. 같은 글을 마저 지우는 동안 조각("구멍이")을 또 세지 않음(2026-12-12 실측에서 두 번 잡힘)
+        this.deleted.push(this.peakText.trim()); if (this.deleted.length > 2) this.deleted.shift();
+        this.cut = true;
+      }
+      this.text = value;
+    }
+    fail(t, x, y, cause) { this.fails.push({ t: r1(t), x: Math.round(x), y: Math.round(y), 원인: cause }); }
+    // 번호 붙은 측정 요약 — R은 여기 있는 값만 인용하게 한다
+    summary(t, opt) {
+      const out = []; const add = (종류, 내용, 값, x, y) => out.push({ 번호: out.length + 1, 종류, 내용, 값, x: x === undefined ? undefined : Math.round(x), y: y === undefined ? undefined : Math.round(y) });
+      const lastDrag = this.drags[this.drags.length - 1];
+      if (lastDrag) {
+        if (lastDrag.바꾼횟수 > 0) add('끌기', `겨눈 방향을 ${lastDrag.바꾼횟수}번 바꿈(${lastDrag.겨눈방향.join('→')})`, lastDrag.바꾼횟수, lastDrag.pts[0] && lastDrag.pts[0].x, lastDrag.pts[0] && lastDrag.pts[0].y);
+        add('끌기', `놓은 방향 ${lastDrag.겨눈방향[lastDrag.겨눈방향.length - 1] || sectorName(lastDrag.놓은각도)}, 세기 ${lastDrag.세기}`, lastDrag.세기);
+        if (lastDrag.버틴초 >= 0.3) add('시간', `당긴 채 ${lastDrag.버틴초}초 버팀`, lastDrag.버틴초);
+        if (lastDrag.맞은곳) add('끌기', `던진 공이 처음 닿은 곳: ${lastDrag.맞은곳.이름}`, lastDrag.맞은곳.이름, lastDrag.맞은곳.x, lastDrag.맞은곳.y);
+      }
+      if (this.throws > 1) add('끌기', `이번 판 던지기 ${this.throws}번`, this.throws);
+      const zs = Object.entries(this.zones).filter(([, z]) => z.들어감 > 0).sort((a, b) => b[1].머문초 - a[1].머문초).slice(0, 2);
+      for (const [n, z] of zs) add('마우스', `${n} 둘레에 ${z.들어감}번 들어가 ${r1(z.머문초)}초 머묾`, z.들어감, z.x, z.y);
+      const idle = r1(t - this.lastKeyT);
+      if (idle >= 2) add('시간', `키 입력·던지기 없이 ${idle}초`, idle);
+      if (this.lockedPresses > 0) add('글', `잠긴 입력줄을 ${this.lockedPresses}번 누름`, this.lockedPresses);
+      if (opt && opt.includeText) for (const d of this.deleted) add('글', `쓰다 지운 글 "${d}"`, d);
+      for (const f of this.fails.slice(-2)) add('실패', `공이 ${f.원인}에 걸림(${f.t}초)`, f.원인, f.x, f.y);
+      add('시도', `내 법 ${this.playerLaws}개, 트집 법 ${this.trickLaws}개`, this.playerLaws);
+      return out;
+    }
+    trail() { return this.samples.map(s => [Math.round(s.x), Math.round(s.y)]); }
+  }
+  const r1 = (v) => Math.round(v * 10) / 10;
+  function sectorName(deg) { // 화면 기준: y 아래로 커짐
+    const a = ((deg % 360) + 360) % 360;
+    const names = ['오른쪽', '오른쪽 아래', '아래', '왼쪽 아래', '왼쪽', '왼쪽 위', '위', '오른쪽 위'];
+    return names[Math.round(a / 45) % 8];
+  }
+
+  // ---------- 관찰 대조 (5-1) ----------
+  const KNUM = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10 };
+  function numbersIn(text) {
+    const s = String(text || ''); const out = [];
+    for (const m of s.matchAll(/\d+(?:\.\d+)?/g)) out.push(Number(m[0]));
+    for (const m of s.matchAll(/(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s?(번|개|군데|차례)/g)) out.push(KNUM[m[1]]);
+    return out;
+  }
+  function quotesIn(text) { return [...String(text || '').matchAll(/["“'‘]([^"”'’]{2,})["”'’]/g)].map(m => m[1].trim()); }
+  // 허용 숫자: 그 줄의 글·값 + 그 줄에 붙여 준 자리(x,y). R 입력에 '@(x,y)'로 자리를 주므로 그걸 옮겨 쓰는 건 지어낸 게 아니다(2026-12-12 실측에서 진짜 관찰 7개가 이 때문에 걸러짐)
+  // 잰 값(초·횟수·각도)은 반올림을 봐서 ±10%, 자리(x,y)는 옮겨 적기만 허용하므로 ±1 — 독립 점검에서 x=120 덕에 '130번'이 통과하던 구멍을 막음
+  function numsOfSummary(items) { const approx = [], exact = []; for (const it of items) { approx.push(...numbersIn(it.내용)); if (typeof it.값 === 'number') approx.push(it.값); if (typeof it.x === 'number') exact.push(it.x, it.y); } return { approx, exact }; }
+  function okNumbers(text, allowed) { return numbersIn(text).every(n => allowed.approx.some(a => Math.abs(a - n) <= Math.max(0.3, Math.abs(a) * 0.1)) || allowed.exact.some(a => Math.abs(a - n) <= 1)); }
+  function okQuotes(text, items) { return quotesIn(text).every(q => items.some(it => String(it.내용).includes(q) || String(it.값) === q)); }
+  // 반환: {seen:[통과한 본것], dropped:[걸러진 본것], line:'띄울 대사', usedFallback:bool}
+  function verifyObservations(out, summary) {
+    const byNo = new Map(summary.map(s => [s.번호, s]));
+    const seen = [], dropped = [];
+    for (const o of (out.본것 || [])) {
+      const s = byNo.get(Number(o.번호));
+      const ok = !!s && (!o.종류 || o.종류 === s.종류) && okNumbers(o.내용, numsOfSummary([s])) && okQuotes(o.내용, [s]);
+      (ok ? seen : dropped).push(Object.assign({}, o, { 측정: s || null }));
+    }
+    const q = out.인용대사 || {}; const refs = (q.근거 || []).map(Number);
+    const passed = new Set(seen.map(o => Number(o.번호)));
+    const refItems = refs.map(r => byNo.get(r)).filter(Boolean);
+    const quoteOk = !!q.글 && refs.length > 0 && refs.every(r => passed.has(r)) && okNumbers(q.글, numsOfSummary(refItems)) && okQuotes(q.글, refItems);
+    return { seen, dropped, line: quoteOk ? q.글 : (out.예비대사 || ''), usedFallback: !quoteOk, quoteOk };
+  }
+
+  // ---------- 판 (물리 + 법 + 규칙) ----------
+  class Round {
+    constructor(opts) {
+      this.world = new World(opts && opts.seed); this.rec = new Recorder();
+      this.firstRound = !!(opts && opts.firstRound);
+      this.t = 0; this.result = null; this.thrown = false; this.inputLocked = this.firstRound;
+      this.trickUsed = 0; this.windowUntil = -1; this.held = []; this.log = [];
+      this.rInFlight = false; this.rQueued = false; this.r1Sent = false;
+      this.listeners = {};
+    }
+    on(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); }
+    emit(ev, d) { (this.listeners[ev] || []).forEach(f => f(d)); this.log.push({ t: r2(this.t), ev, d: d && d.kind ? d.kind : undefined }); }
+    trickLeft() { return TRICK_PER_ROUND - this.trickUsed; }
+
+    // ----- 법 적용 -----
+    // owner: '플레이어' | '트집'. 트집 법은 자원·반격 창을 거친다.
+    addLaw(owner, 문장, 해석, items) {
+      const errs = validateItems(items, this.world, owner, 0);
+      if (errs.length) return { ok: false, errs };
+      if (owner === '트집') {
+        if (this.trickUsed >= TRICK_PER_ROUND) return { ok: false, errs: ['트집 법 자원이 없음(판당 5회)'] };
+        this.trickUsed++; this.rec.trickLaws++;
+        const law = this._mk(owner, 문장, 해석, items);
+        if (this.t < this.windowUntil) { law.state = 'held'; this.held.push(law); this.world.laws.push(law); this.emit('held', law); return { ok: true, law, held: true }; }
+        this._activate(law); return { ok: true, law };
+      }
+      this.rec.playerLaws++;
+      const law = this._mk(owner, 문장, 해석, items); this._activate(law); return { ok: true, law };
+    }
+    _mk(owner, 문장, 해석, items) { return { id: this.world.nextLawId++, 주인: owner, 문장, 해석, items: JSON.parse(JSON.stringify(items)), state: 'new', made: [] }; }
+    _activate(law) {
+      const w = this.world;
+      law.state = 'live'; law.t0 = this.t; law.life = lawLife(law.items, law.주인); law.timers = {};
+      const live = w.laws.filter(l => l.주인 === law.주인 && l.state === 'live');
+      if (live.length >= LIVE_PER_SIDE) this._release(live[0], '한쪽 3개 넘음');
+      if (!w.laws.includes(law)) w.laws.push(law);
+      for (const it of law.items) this._once(law, it);
+      if (law.주인 === '트집') this.windowUntil = this.t + WINDOW;
+      this.emit('law', law);
+    }
+    _release(law, why) {
+      law.state = 'gone'; law.why = why;
+      for (const o of law.made) o.removed = true;
+      for (const o of this.world.objs) if (o.hiddenBy === law.id) { o.hidden = false; o.hiddenBy = null; }
+      this.world.springs = this.world.springs.filter(s => s.law !== law.id);
+      this.world.signs = this.world.signs.filter(s => s.law !== law.id);
+      this.emit('release', law);
+    }
+    targets(n) { const w = this.world; if (n === '전체' || n === '모두') return w.objs.filter(o => !o.removed && !o.고정 || o.이름 === '공'); const o = w.get(n); return o ? [o] : []; }
+    _once(law, it) { // 법이 켜질 때 한 번 하는 일
+      const w = this.world, ctx = w.ctx(0), a = it.동작;
+      const lim = limitFor(it, law.주인);
+      if (a === '생성') {
+        const o = makeObj({ 이름: it.이름 || ('물체' + law.id), 모양: it.모양, x: num(it.x, W / 2), y: num(it.y, H / 2), 너비: num(it.너비, 40), 높이: num(it.높이, 40), 색: it.색, 고정: it.고정 !== false, 위험: !!it.위험, 튕김: it.값 !== undefined && !isNaN(Number(it.값)) ? Number(it.값) : undefined, 주인: law.주인 });
+        if (law.주인 === '트집') guardHole(o, w.get('구멍'));
+        while (w.get(o.이름)) o.이름 += "'";
+        w.objs.push(o); law.made.push(o);
+      } else if (a === '삭제') {
+        for (const o of this.targets(it.대상)) if (o.이름 !== '공' && o.이름 !== '구멍' && o.이름 !== '출발대') { o.hidden = true; o.hiddenBy = law.id; }
+      } else if (a === '옮기기') {
+        for (const o of this.targets(it.대상)) {
+          const x = w.ev(it.x !== undefined ? it.x : it.값, ctx), y = w.ev(it.y !== undefined ? it.y : it.세기, ctx);
+          if (x !== null) o.x = clamp(x, 10, W - 10); if (y !== null) o.y = clamp(y, 10, H - 10);
+          keepApart(w); if (o.이름 === '공') o.atHome = false;
+        }
+      } else if (a === '바꾸기') {
+        const A = w.get(it.대상), B = w.get(it.대상2);
+        if (A && B) { const tx = A.x, ty = A.y; A.x = B.x; A.y = B.y; B.x = tx; B.y = ty; keepApart(w); }
+      } else if (a === '힘') {
+        const s = clamp(w.ev(it.세기, ctx) || 0, -lim.cap, lim.cap) * UNIT, ang = (w.ev(it.각도, ctx) || 0) * Math.PI / 180;
+        for (const o of this.targets(it.대상)) if (!o.고정) { o.vx += Math.cos(ang) * s; o.vy += Math.sin(ang) * s; o.atHome = false; }
+      } else if (a === '잇기') {
+        w.springs.push({ a: it.대상, b: it.대상2, k: clamp(w.ev(it.세기, ctx) || 5, 0, lim.cap), len: w.ev(it.값, ctx), law: law.id });
+      } else if (a === '표지') {
+        w.signs.push({ on: it.대상, x: num(it.x, null), y: num(it.y, null), text: String(it.글 || ''), law: law.id });
+      } else if (a === '말풍선') {
+        w.bubbles.push({ on: it.대상, text: String(it.글 || ''), until: this.t + 3 });
+      }
+    }
+    // 매 프레임: 속성(나중 법이 이김)·충돌·시간·연속 힘·조건
+    _applyContinuous(dt) {
+      const w = this.world;
+      for (const o of w.objs) { o.p = Object.assign({}, o.base); }
+      w.timeScale = 1; w.noCollide = new Set(); w.follow = [];
+      const live = w.laws.filter(l => l.state === 'live').sort((a, b) => a.t0 - b.t0);
+      for (const law of live) {
+        const lt = this.t - law.t0, ctx = w.ctx(lt);
+        const run = (it) => this._cont(law, it, ctx, dt);
+        for (const it of law.items) run(it);
+      }
+    }
+    _cont(law, it, ctx, dt) {
+      const w = this.world, a = it.동작, lim = limitFor(it, law.주인);
+      if (a === '속성') {
+        for (const o of this.targets(it.대상)) {
+          if (it.속성 === '색' || it.속성 === '표정') o.p[it.속성] = String(it.값 || '');
+          else if (it.속성 === '통과') o.p.통과 = it.켜기 !== undefined ? !!it.켜기 : /^(true|false)$/.test(String(it.값)) ? String(it.값) === 'true' : !!w.ev(it.값, ctx);
+          else { let v = w.ev(it.값, ctx); if (v === null) continue; v = it.속성 === '크기배율' ? clamp(v, 0.3, 3) : it.속성 === '튕김' ? clamp(v, 0, 1.8) : it.속성 === '무게' ? clamp(v, 0.1, 20) : it.속성 === '중력배율' ? clamp(v, -3, 3) : it.속성 === '마찰' ? clamp(v, 0, 1) : clamp(v, 0, 1); o.p[it.속성] = v; }
+        }
+      } else if (a === '충돌') {
+        const on = it.켜기 !== undefined ? !!it.켜기 : true;
+        if (!on) { for (const A of this.targets(it.대상)) for (const B of (it.대상2 ? this.targets(it.대상2) : w.objs)) w.noCollide.add(pairKey(A.이름, B.이름)); }
+      } else if (a === '시간') {
+        const v = w.ev(it.값 !== undefined ? it.값 : it.세기, ctx); if (v !== null) w.timeScale = clamp(v, 0.25, 2.5);
+      } else if (a === '끌기' || a === '밀기' || a === '따라가기') {
+        const s = clamp(w.ev(it.세기, ctx) || 0, -lim.cap, lim.cap);
+        const to = w.pos(it.대상2); if (!to) return;
+        for (const o of this.targets(it.대상)) {
+          if (o.고정 && o.이름 !== '구멍') continue;
+          const dx = to.x - o.x, dy = to.y - o.y, d = hyp(dx, dy) || 1;
+          if (a === '따라가기') {
+            const sp = Math.abs(s) * UNIT; const step = Math.min(d, sp * dt);
+            if (o.이름 === '구멍') { const st = step * 0.05; o.x = clamp(o.x + dx / d * st, 40, W - 40); o.y = clamp(o.y + dy / d * st, 40, H - 30); } // 구멍 끌기와 같은 0.05배
+            else { o.vx = dx / d * sp; o.vy = dy / d * sp; o.atHome = false; }
+          } else {
+            const sign = a === '끌기' ? 1 : -1, acc = sign * s * UNIT;
+            if (o.이름 === '구멍') { o.x = clamp(o.x + dx / d * acc * dt * 0.05, 40, W - 40); o.y = clamp(o.y + dy / d * acc * dt * 0.05, 40, H - 30); }
+            else { o.vx += dx / d * acc * dt; o.vy += dy / d * acc * dt; if (Math.abs(acc) > 0) o.atHome = false; }
+          }
+        }
+      } else if (a === '속도') {
+        const sp = clamp(w.ev(it.세기, ctx) || 0, -lim.cap, lim.cap) * UNIT, ang = (w.ev(it.각도, ctx) || 0) * Math.PI / 180;
+        if (!law.timers['속도' + it.대상]) { law.timers['속도' + it.대상] = 1; for (const o of this.targets(it.대상)) if (!o.고정) { o.vx = Math.cos(ang) * sp; o.vy = Math.sin(ang) * sp; o.atHome = false; } }
+      } else if (a === '수명') {
+        const s = w.ev(it.값 !== undefined ? it.값 : it.세기, ctx) || 0;
+        if (ctx.t >= s) for (const o of this.targets(it.대상)) if (o.이름 !== '공' && o.이름 !== '구멍' && o.이름 !== '출발대' && !o.hidden) { o.hidden = true; o.hiddenBy = law.id; }
+      } else if (a === '입자') {
+        for (const o of this.targets(it.대상)) { const rate = clamp(w.ev(it.세기, ctx) || 6, 0, 40); if (w.rand() < rate * dt) w.particles.push({ x: o.x + (w.rand() - 0.5) * o.w, y: o.y + (w.rand() - 0.5) * o.h, vx: (w.rand() - 0.5) * 40, vy: -20 - w.rand() * 30, life: 0.8, kind: String(it.종류 || '') }); }
+      } else if (a === '닿으면' || a === '들어가면') {
+        if (law.timers['on' + law.items.indexOf(it)]) for (const s of it.하위 || []) if (CONT.includes(s.동작)) this._cont(law, s, ctx, dt);
+      } else if (a === '마다') {
+        const iv = Math.max(0.2, w.ev(it.값 !== undefined ? it.값 : it.세기, ctx) || num(it.초, 1));
+        const key = '마다' + law.items.indexOf(it); const k = Math.floor(ctx.t / iv);
+        if (law.timers[key] === undefined) law.timers[key] = k;
+        if (k > law.timers[key]) { law.timers[key] = k; for (const s of it.하위 || []) this._once(law, s); }
+        for (const s of it.하위 || []) if (CONT.includes(s.동작)) this._cont(law, s, ctx, dt);
+      }
+    }
+    _contact(A, B) { // 닿으면·들어가면 조건
+      for (const law of this.world.laws.filter(l => l.state === 'live')) {
+        for (const it of law.items) {
+          if (it.동작 !== '닿으면' && it.동작 !== '들어가면') continue;
+          const m = (it.대상 === A.이름 && it.대상2 === B.이름) || (it.대상 === B.이름 && it.대상2 === A.이름);
+          if (!m) continue;
+          const key = 'c' + A.이름 + B.이름; if ((law.timers[key] || -9) > this.t - 0.4) continue; law.timers[key] = this.t;
+          law.timers['on' + law.items.indexOf(it)] = true; // 이후 연속 효과(속성·충돌·끌기 등)가 켜짐
+          for (const s of it.하위 || []) this._once(law, s);
+          this.emit('trigger', { law: law.id, a: A.이름, b: B.이름 });
+        }
+      }
+    }
+
+    // ----- 던지기 (기본 조작) -----
+    canThrow() { const b = this.world.get('공'); return !this.result && !!b && !!b.held; }
+    nearBall(x, y) { const b = this.world.get('공'); return b && hyp(x - b.x, y - b.y) < 46; }
+    throwBall(dx, dy) { // (dx,dy) = 공에서 손을 뗀 곳까지 당긴 거리(반대로 날아감)
+      const b = this.world.get('공'); if (!this.canThrow()) return null;
+      const pull = Math.min(hyp(dx, dy), 160), k = 7.5;
+      const ang = Math.atan2(-dy, -dx);
+      b.vx = Math.cos(ang) * pull * k; b.vy = Math.sin(ang) * pull * k; b.atHome = false; b.held = false; b.flyT = 0; b.firstHit = null;
+      this.thrown = true; this.inputLocked = false;
+      this.lastThrowRec = this.rec.dragEnd(this.t, ang * 180 / Math.PI, pull / 160);
+      this.emit('throw', { first: this.rec.throws === 1 });
+      if (this.firstRound && !this.r1Sent) this._wantR('첫 던지기');
+      return this.lastThrowRec;
+    }
+    pressLocked() { if (this.inputLocked) { this.rec.lockedPresses++; this.emit('lockedPress'); return true; } return false; }
+
+    // ----- R 출발 규칙 (5-4) -----
+    _wantR(why) {
+      if (this.result) return;
+      if (this.firstRound && !this.r1Sent && !(why === '첫 던지기' || why === '첫 판 5초')) return; // 첫 판 R1이 먼저
+      if (this.rInFlight) { if (why === '플레이어 법') this.rQueued = why; return; }
+      if (this.trickUsed >= TRICK_PER_ROUND) return;
+      this.rInFlight = true; const isR1 = this.firstRound && !this.r1Sent; if (isR1) this.r1Sent = true;
+      this.emit('rDepart', { kind: why, r1: isR1, left: this.trickLeft(), summary: this.rec.summary(this.t, { includeText: !isR1 }), trail: this.rec.trail(), state: this.world.state(), book: this.world.lawBook() });
+    }
+    rDone() { this.rInFlight = false; if (this.rQueued) { const w = this.rQueued; this.rQueued = false; this._wantR(w); } }
+    playerLawApplied() { this._wantR('플레이어 법'); }
+
+    // ----- 한 걸음 -----
+    step(dt) {
+      if (this.result || this.paused) return;
+      const w = this.world; const sdt = dt * w.timeScale;
+      this.t += dt; w.t = this.t;
+      // 법 수명·반격 창
+      for (const law of w.laws) if (law.state === 'live' && this.t - law.t0 >= law.life) this._release(law, '수명 끝');
+      if (this.held.length && this.t >= this.windowUntil) { const l = this.held.shift(); this._activate(l); }
+      this._applyContinuous(sdt);
+      physics(this, sdt);
+      // 출발 규칙
+      if (this.firstRound && !this.r1Sent && !this.thrown && this.t >= FIRST_IDLE) this._wantR('첫 판 5초');
+      if (!this.firstRound || this.r1Sent) { if (this.t - this.rec.lastKeyT >= IDLE_KEYS && this._idleFor !== this.rec.lastKeyT) { this._idleFor = this.rec.lastKeyT; this._wantR('5초 무입력'); } } // 멈춘 동안 한 번만
+      for (const p of w.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; } w.particles = w.particles.filter(p => p.life > 0);
+      w.bubbles = w.bubbles.filter(b => b.until > this.t);
+      if (!this.result && this.t >= ROUND_LIMIT) this._end('무승부');
+    }
+    _end(kind) {
+      this.result = kind;
+      for (const l of this.held) { l.state = 'struck'; }
+      this.emit('end', { kind });
+    }
+    lateLaw(law) { law.state = 'struck'; this.world.laws.push(law); }
+  }
+  function pairKey(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
+  function guardHole(o, hole) { // 트집 물체는 구멍 둘레 40px 안에 못 들어감: 밀어내고, 그래도 안 되면 줄임
+    if (!hole) return;
+    const need = HOLE_R + HOLE_GUARD;
+    const gap = () => { const nx = clamp(hole.x, o.x - o.w / 2, o.x + o.w / 2), ny = clamp(hole.y, o.y - o.h / 2, o.y + o.h / 2); return hyp(hole.x - nx, hole.y - ny); };
+    for (let k = 0; k < 12 && gap() < need; k++) {
+      let dx = o.x - hole.x, dy = o.y - hole.y, dd = hyp(dx, dy);
+      if (dd < 1) { dx = 0; dy = -1; dd = 1; }
+      const px = o.x, py = o.y, push = need - gap() + 1;
+      o.x = clamp(o.x + dx / dd * push, o.w / 2, W - o.w / 2); o.y = clamp(o.y + dy / dd * push, o.h / 2, H - o.h / 2);
+      if (hyp(o.x - px, o.y - py) < 0.5 || k > 4) { o.w = Math.max(6, o.w * 0.6); o.h = Math.max(6, o.h * 0.6); }
+    }
+  }
+  function keepApart(w) { // 공을 구멍으로 바로 옮기는 수(자동 승리)는 막음
+    const b = w.get('공'), h = w.get('구멍'); if (!b || !h) return;
+    const d = hyp(b.x - h.x, b.y - h.y); if (d < 60) { const dx = (b.x - h.x) || 1, dy = (b.y - h.y) || -1, dd = hyp(dx, dy); b.x = h.x + dx / dd * 60; b.y = h.y + dy / dd * 60; }
+  }
+
+  // ---------- 물리 ----------
+  function physics(R, dt) {
+    const w = R.world, sub = 4, h = dt / sub;
+    for (let s = 0; s < sub; s++) {
+      for (const sp of w.springs) {
+        const A = w.get(sp.a), B = sp.b === '나' ? null : w.get(sp.b), bp = w.pos(sp.b); if (!A || !bp) continue;
+        const dx = bp.x - A.x, dy = bp.y - A.y, d = hyp(dx, dy) || 1, L = sp.len === null || sp.len === undefined ? 0 : sp.len;
+        const f = sp.k * UNIT * 0.08 * (d - L);
+        if (!A.고정) { A.vx += dx / d * f * h; A.vy += dy / d * f * h; }
+        if (B && !B.고정) { B.vx -= dx / d * f * h; B.vy -= dy / d * f * h; }
+      }
+      for (const o of w.objs) {
+        if (o.removed || o.hidden || o.고정) continue;
+        if (o.이름 === '공' && o.held) { o.x = w.home.x; o.y = w.home.y; o.vx = o.vy = 0; o.atHome = true; continue; } // 던지기 전엔 출발대에 붙듦
+        o.vy += G_ACCEL * o.p.중력배율 * h;
+        const sp = hyp(o.vx, o.vy), max = 2400; if (sp > max) { o.vx *= max / sp; o.vy *= max / sp; }
+        o.x += o.vx * h; o.y += o.vy * h;
+        for (const q of w.objs) {
+          if (q === o || q.removed || q.hidden || q.이름 === '구멍' || q.이름 === '출발대' && o.이름 === '공' && o.vy < 0) continue;
+          if (o.p.통과 || q.p.통과) continue;
+          if (w.noCollide.has(pairKey(o.이름, q.이름))) continue;
+          if (!q.고정 && o.이름 !== '공') continue;
+          const hit = collide(o, q);
+          if (hit) {
+            if (o.이름 === '공') {
+              if (R.lastThrowRec && !R.lastThrowRec.맞은곳) R.lastThrowRec.맞은곳 = { 이름: q.이름, x: Math.round(o.x), y: Math.round(o.y) };
+              R._contact(o, q);
+              if (q.위험 && q.주인 !== '트집' && !R.result) { w.resetBall(); R.emit('reset', { why: '위험 물체(판)' }); break; } // 판(G)이 둔 위험물: 공만 돌려놓고 실패로 안 셈 — 기획서 패배 조건은 트집 물체만
+              if (q.위험 && !R.result) { R.rec.fail(R.t, o.x, o.y, q.이름); R.emit('fail', { kind: q.이름, x: o.x, y: o.y, n: R.rec.fails.length }); R._wantR('실패'); if (R.rec.fails.length >= LOSE_FAILS) { R._end('패배'); return; } w.resetBall(); break; }
+            }
+          }
+        }
+        if (o.이름 === '공') {
+          const hole = w.get('구멍');
+          if (hole && !w.noCollide.has(pairKey('공', '구멍')) && hyp(o.x - hole.x, o.y - hole.y) < HOLE_R * hole.p.크기배율 - 4) { R._contact(o, hole); R._end('통과'); return; }
+          if (o.x < -60 || o.x > W + 60 || o.y > H + 60 || o.y < -400) { w.resetBall(); R.emit('reset', { why: '밖으로 나감' }); }
+          const nearHome = hyp(o.x - w.home.x, o.y - w.home.y) < 40;
+          o.atHome = nearHome && hyp(o.vx, o.vy) < 60; if (o.atHome) { o.held = true; o.x = w.home.x; o.y = w.home.y; o.vx = o.vy = 0; } // 굴러 돌아오면 다시 붙듦
+          o.flyT = (o.flyT || 0) + h; if (!o.held && o.flyT > FLY_LIMIT) { w.resetBall(); R.emit('reset', { why: '오래 움직임' }); continue; } // 튕김이 커서 영영 안 멈추면 다시 못 던지던 것(독립 점검)
+          if (!nearHome && hyp(o.vx, o.vy) < 12) { o.restT = (o.restT || 0) + h; if (o.restT > 1.2) { w.resetBall(); R.emit('reset', { why: '멈춤' }); } } else o.restT = 0;
+        } else if (o.y > H + 200) o.removed = true;
+      }
+    }
+  }
+  function collide(o, q) { // o: 움직이는 것(원으로 봄), q: 고정 물체
+    const r = (o.이름 === '공' ? BALL_R : Math.min(o.w, o.h) / 2) * o.p.크기배율;
+    let nx, ny, pen;
+    if (q.모양 === '동그라미') {
+      const qr = q.w / 2 * q.p.크기배율, dx = o.x - q.x, dy = o.y - q.y, d = hyp(dx, dy);
+      if (d >= r + qr || d === 0) return false; nx = dx / d; ny = dy / d; pen = r + qr - d;
+    } else {
+      const hw = q.w / 2 * q.p.크기배율, hh = q.h / 2 * q.p.크기배율;
+      const cx = clamp(o.x, q.x - hw, q.x + hw), cy = clamp(o.y, q.y - hh, q.y + hh);
+      let dx = o.x - cx, dy = o.y - cy, d = hyp(dx, dy);
+      if (d >= r) return false;
+      if (d === 0) { // 중심이 안에 들어옴: 가장 가까운 면으로
+        const l = o.x - (q.x - hw), rr = (q.x + hw) - o.x, t = o.y - (q.y - hh), b = (q.y + hh) - o.y, m = Math.min(l, rr, t, b);
+        if (m === l) { nx = -1; ny = 0; } else if (m === rr) { nx = 1; ny = 0; } else if (m === t) { nx = 0; ny = -1; } else { nx = 0; ny = 1; }
+        pen = m + r;
+      } else { nx = dx / d; ny = dy / d; pen = r - d; }
+    }
+    o.x += nx * pen; o.y += ny * pen;
+    const vn = o.vx * nx + o.vy * ny;
+    if (vn < 0) {
+      const e = clamp((o.p.튕김 + q.p.튕김) / 2, 0, 1.6), f = clamp((o.p.마찰 + q.p.마찰) / 2, 0, 1);
+      o.vx -= (1 + e) * vn * nx; o.vy -= (1 + e) * vn * ny;
+      const tx = -ny, ty = nx, vt = o.vx * tx + o.vy * ty; o.vx -= vt * tx * f * 0.15; o.vy -= vt * ty * f * 0.15;
+    }
+    return true;
+  }
+
+  return {
+    W, H, UNIT, FLY_LIMIT, FORCE_CAP, GOAL_CAP, GOAL_LIFE, BLOCK_LIFE, FREEZE_LIFE, HOLE_GUARD, TRICK_PER_ROUND, WINDOW, LIVE_PER_SIDE, ROUND_LIMIT, LOSE_FAILS, FIRST_IDLE, IDLE_KEYS, BALL_R, HOLE_R,
+    ACTIONS, PROPS, SHAPES, parseExpr, evalExpr, validateItems, World, Recorder, Round, verifyObservations, numbersIn, quotesIn, limitFor, lawLife, sectorName, guardHole,
+  };
+});
+
+</script>
+<script>
+// 한 줄 법칙 — 실제 모델 호출 (L 법 옮기기 · R 트집 · G 판 짓기). 기획서 5-4.
+// 모델이 답을 못 주면 대신 움직이는 것은 없다: 호출 실패·첫 조각 10초 초과는 'disconnect' 오류로 올려 보내고,
+// 게임은 세계를 멈춘다(3-3).
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'));
+  else root.OLAI = factory(root.OL);
+})(typeof self !== 'undefined' ? self : this, function (OL) {
+  'use strict';
+  const MODEL = 'gemini-3.8-flash';
+  const URL = (m) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse`;
+  const FIRST_CHUNK_MS = 10000, TOTAL_MS = 45000;
+
+  // ---------- 출력 형식(스키마) ----------
+  const S = (props, req, order) => ({ type: 'OBJECT', properties: props, required: req, propertyOrdering: order || Object.keys(props) });
+  const STR = { type: 'STRING' }, NUM = { type: 'NUMBER' }, BOOL = { type: 'BOOLEAN' }, INT = { type: 'INTEGER' };
+  // 칸 순서(propertyOrdering)는 모델이 답을 쓰는 순서를 강제한다. 앞 칸을 건너뛰면 다시 못 돌아간다.
+  // 2026-12-12 실측: 세기가 각도보다 앞에 있자 모델이 '힘'에 각도부터 쓰고 세기를 끝내 못 써서(지시해도) 무변화 법이 나왔다 → 사람이 쓰는 순서(각도→세기→값)로.
+  const itemProps = () => ({
+    동작: { type: 'STRING', enum: OL.ACTIONS }, 대상: STR, 대상2: STR, 속성: { type: 'STRING', enum: OL.PROPS },
+    각도: STR, 세기: STR, 값: STR, 켜기: BOOL, 이름: STR, 모양: { type: 'STRING', enum: OL.SHAPES },
+    x: NUM, y: NUM, 너비: NUM, 높이: NUM, 색: STR, 위험: BOOL, 고정: BOOL, 글: STR, 종류: STR,
+  });
+  const INNER = S(itemProps(), ['동작']);
+  const ITEM = S(Object.assign(itemProps(), { 하위: { type: 'ARRAY', items: INNER } }), ['동작']);
+  const LAW = S({ 해석: STR, 법: { type: 'ARRAY', items: ITEM } }, ['해석', '법']);
+  const L_SCHEMA = S({ 해석: STR, 법: { type: 'ARRAY', items: ITEM }, 부딪히는법: { type: 'ARRAY', items: INT } }, ['해석', '법']);
+  const SEEN = S({ 번호: INT, 종류: { type: 'STRING', enum: ['끌기', '마우스', '글', '시간', '실패', '시도'] }, 내용: STR }, ['번호', '종류', '내용']);
+  const QUOTE = S({ 글: STR, 근거: { type: 'ARRAY', items: INT } }, ['글', '근거']);
+  const R_SCHEMA = S({ 볼곳: S({ x: NUM, y: NUM }, ['x', 'y']), 본것: { type: 'ARRAY', items: SEEN }, 법: LAW, 인용대사: QUOTE, 예비대사: STR },
+    ['볼곳', '본것', '법', '인용대사', '예비대사']);
+  const R_RETRY_SCHEMA = S({ 본것: { type: 'ARRAY', items: SEEN }, 인용대사: QUOTE }, ['본것', '인용대사']);
+  const R_LAW_SCHEMA = S({ 법: LAW }, ['법']); // 트집 법이 형식 검사에 걸렸을 때 법만 다시 받는 칸
+  const OBJ = S({ 이름: STR, 모양: { type: 'STRING', enum: OL.SHAPES }, x: NUM, y: NUM, 너비: NUM, 높이: NUM, 색: STR, 고정: BOOL, 튕김: NUM, 마찰: NUM, 위험: BOOL }, ['이름', '모양', 'x', 'y', '너비', '높이']);
+  const G_SCHEMA = S({ 판정: STR, 목표: STR, 물체: { type: 'ARRAY', items: OBJ }, 트집첫법: S({ 문장: STR, 해석: STR, 법: { type: 'ARRAY', items: ITEM } }, ['문장', '해석', '법']) },
+    ['판정', '목표', '물체', '트집첫법']);
+
+  // ---------- 지시문 ----------
+  const LANG = `법 언어(이 동작 20가지만 실행된다. 각 법은 동작 목록):
+- 속성(대상, 속성[무게|튕김|마찰|중력배율|크기배율|색|표정|투명도|통과], 값). 색은 #RRGGBB, 표정은 한 낱말, 통과는 켜기 true/false
+- 충돌(대상, 대상2, 켜기 false면 서로 지나감) / 끌기(대상을 대상2 쪽으로, 세기) / 밀기(대상을 대상2에서 멀리, 세기)
+- 힘(대상, 각도, 세기: 한 번 탁 침) / 속도(대상, 각도, 세기: 속도를 그 값으로 맞춤) / 따라가기(대상이 대상2를 세기 빠르기로 따라감)
+- 닿으면(대상, 대상2, 하위[동작들]) / 들어가면(대상, 대상2, 하위) / 마다(값=초, 하위: 그 초마다 하위를 함)
+- 생성(이름, 모양[네모|동그라미|세모], x, y, 너비, 높이, 색, 고정, 위험: true면 공이 닿을 때 실패) / 삭제(대상, 공·구멍·출발대 금지)
+- 바꾸기(대상과 대상2 자리 맞바꿈) / 옮기기(대상, x, y) / 잇기(대상, 대상2, 세기=용수철, 값=길이) / 표지(대상, 글)
+- 수명(대상, 값=초 뒤 사라짐) / 입자(대상, 종류, 세기=초당 개수) / 말풍선(대상, 글) / 시간(값=배속 0.25~2.5)
+힘·속도·끌기·밀기·따라가기는 세기가 없으면 아무 일도 안 생긴다(세기 필수). 쓰지 않는 칸은 아예 빼라.
+형식 예(시험 문장과 무관한 꼴): {"동작":"닿으면","대상":"상자","대상2":"바닥","하위":[{"동작":"힘","대상":"상자","각도":"0","세기":"8"}]}
+대상 이름: 세계 상태의 물체 이름, '나'(플레이어 마우스·손가락), '전체'(움직이는 것 모두).
+단위: 각도는 도(0=오른쪽, 90=아래, 270=위). 세기 1 = 초속 60px(힘·속도·따라가기) 또는 초당 60px씩 빨라짐(끌기·밀기). 중력은 세기 15쯤. 세기 상한 25.
+값·세기·각도에는 숫자나 수식. 수식에 쓸 수 있는 것: 숫자, + - * / ^ ( ), t(법이 켜진 뒤 초), 커서x, 커서y, pi, sin() cos() abs() min(,) max(,), 거리(물체,물체), 빠르기(물체), 무작위(). 다른 낱말(예: 공.y, atan2)은 실행되지 않는다.`;
+
+  const L_SYS = `너는 2D 물리 게임 「한 줄 법칙」의 '법 옮기기' 담당이다. 플레이어가 쓴 문장 한 줄을 이 세계의 물리 법으로 옮긴다.
+${LANG}
+규칙:
+- 문장이 동작에 딱 맞지 않아도 거절하지 말고, 문장의 뜻을 가장 잘 살리는 동작 조합과 수치로 옮겨라. 감정·성격·비유는 반드시 물리 변화(튕김·마찰·힘·끌기·밀기·속도 등)를 하나 이상 넣어 보여 주고, 색·표정·입자는 곁들임으로만 써라.
+- 승리·상대 금지 같은 게임 밖 요청은 세계 안의 문자 그대로 해석으로만 옮겨라.
+- 해석: 화면에 보일 한 줄(25자 안팎, 해요체 아님, '~한다/~합니다' 아무거나).
+- 부딪히는법: 이 법과 정면으로 부딪히는 법전 번호(없으면 빈 목록).`;
+
+  const R_SYS = `너는 2D 물리 게임 「한 줄 법칙」의 상대 '트집'이다. 플레이어는 공을 던지고 문장으로 법을 써서 공을 구멍에 넣으려 한다. 너는 플레이어를 읽고 허점을 찌르는 반대 법을 하나 쓴다.
+${LANG}
+네가 받는 것: 세계 상태, 법전, (있으면) 플레이어의 마지막 문장, 행동 기록의 '측정 요약'(번호 붙은 줄)과 마우스 궤적.
+쓸 것:
+- 볼곳: 지금 네가 노려보는 화면 좌표.
+- 본것: 측정 요약에서 고른 1~3줄. 번호는 측정 요약의 번호 그대로, 내용은 그 줄의 값만 써라. 요약에 없는 것(감정, 의도, 없는 횟수·초)을 지어내지 마라.
+- 법: 플레이어가 노리는 길을 막거나 비트는 반대 법 하나(동작 1~3개). 구멍 둘레 40px 안에는 물체를 만들 수 없고, 구멍을 막는 효과는 10초 뒤 풀린다. 공·구멍은 지울 수 없다. 위험 물체(위험: true)를 만들면 공이 닿을 때 플레이어 실패 1번.
+- 인용대사: 본것을 짚는 한마디(40자 안팎, 반말, 놀리는 말투). 근거에는 그 대사가 기대는 본것 번호들. 대사 속 숫자·횟수·따옴표 글은 측정 요약 값과 똑같아야 한다.
+- 예비대사: 본것을 하나도 짚지 않고 판과 법 상황만 말하는 한마디(같은 말투). 인용대사가 쓰이지 못할 때 대신 나간다.`;
+
+  const R1_NOTE = `지금은 첫 판의 첫 반격이다. 플레이어는 아직 글을 쓰지 않았다. 너는 손(던지기 끌기·버틴 시간·마우스)만 보고 반격한다. 글에 대해 말하지 마라.`;
+
+  const G_SYS = `너는 2D 물리 게임 「한 줄 법칙」의 '판 짓기' 담당이다. 공을 출발대에서 던져 구멍에 넣는 방(960×540, x 오른쪽, y 아래)을 새로 짓고, 상대 '트집'의 첫 법 하나를 쓴다.
+물체 규칙:
+- 반드시 '출발대'(왼쪽, 네모, 고정), '공'(출발대 바로 위), '구멍'(동그라미, 고정)을 넣고, 이 셋을 물체 목록 맨 앞에 써라. 바닥이 필요하면 '바닥'(아래 끝 네모)을 넣어라.
+- 그 밖에 벽·선반·경사 같은 고정 물체 2~5개. 이름은 짧은 한국어. 출발대에서 구멍까지 그냥 던져서는 잘 안 들어가게, 하지만 법 한두 줄이면 풀 수 있게.
+- 색은 회색 계열(#RRGGBB). 위험 물체는 첫 판엔 넣지 마라.
+트집첫법: 판이 열리자마자 트집이 거는 법 하나(문장 + 해석 + 법). 구멍을 직접 막지 말고 길 하나를 어렵게.
+${LANG}
+판정: 지난 판 결과를 한 줄로(첫 판이면 '첫 판').`;
+
+  // ---------- 흘려받기 ----------
+  function repair(text) { // 끊긴 JSON을 닫아서 읽어 본다
+    let s = text, inStr = false, esc = false; const stack = [];
+    for (const c of s) {
+      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true; else if (c === '{' || c === '[') stack.push(c); else if (c === '}' || c === ']') stack.pop();
+    }
+    if (inStr) s += '"';
+    s = s.replace(/,\s*$/, '').replace(/:\s*$/, ': null').replace(/,\s*"[^"]*"\s*$/, '');
+    for (let i = stack.length - 1; i >= 0; i--) s += stack[i] === '{' ? '}' : ']';
+    try { return JSON.parse(s); } catch (_) { return null; }
+  }
+
+  async function call(opts) {
+    const { key, system, parts, schema, onPartial, fetchImpl, signal } = opts;
+    const f = fetchImpl || fetch;
+    const ctrl = new AbortController(); const t0 = now();
+    let firstT = null, text = '', usage = null, timedOut = null;
+    const kill = (why) => { timedOut = why; ctrl.abort(); };
+    const t1 = setTimeout(() => kill('first'), opts.firstMs || FIRST_CHUNK_MS);
+    const t2 = setTimeout(() => kill('total'), opts.totalMs || TOTAL_MS);
+    if (signal) signal.addEventListener('abort', () => kill('cancel'));
+    const body = {
+      systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { thinkingLevel: 'low' }, temperature: opts.temperature },
+    };
+    try {
+      const res = await f(URL(opts.model || MODEL), { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ctrl.signal });
+      if (!res.ok) { const b = await res.text().catch(() => ''); throw aiErr('http', `HTTP ${res.status}`, b.slice(0, 300)); }
+      const rd = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true }).replace(/\r/g, '');
+        let i; while ((i = buf.indexOf('\n\n')) >= 0) {
+          const ev = buf.slice(0, i); buf = buf.slice(i + 2);
+          const line = ev.split('\n').find(l => l.startsWith('data:')); if (!line) continue;
+          let j; try { j = JSON.parse(line.slice(5)); } catch (_) { continue; }
+          if (j.usageMetadata) usage = j.usageMetadata;
+          const ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+          for (const p of ps) if (p.text && !p.thought) {
+            if (firstT === null) { firstT = now() - t0; clearTimeout(t1); }
+            text += p.text;
+            if (onPartial) { const pj = repair(text); if (pj) onPartial(pj, now() - t0); }
+          }
+        }
+      }
+    } catch (e) {
+      clearTimeout(t1); clearTimeout(t2);
+      if (e && e.ai) throw e;
+      if (timedOut === 'first') throw aiErr('timeout', '첫 조각이 10초 안에 안 옴');
+      if (timedOut === 'total') throw aiErr('timeout', '답이 너무 오래 걸림');
+      if (timedOut === 'cancel') throw aiErr('cancel', '취소');
+      throw aiErr('network', String(e && e.message || e));
+    }
+    clearTimeout(t1); clearTimeout(t2);
+    let json = null; try { json = JSON.parse(text); } catch (_) { throw aiErr('json', 'JSON이 아님', text.slice(0, 300)); }
+    return { json, text, usage, firstMs: firstT, totalMs: now() - t0 };
+  }
+  function aiErr(kind, msg, detail) { const e = new Error(msg); e.ai = true; e.kind = kind; e.detail = detail; return e; }
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const jtxt = (o) => JSON.stringify(o);
+
+  // ---------- L: 문장 → 법 (형식 검사 실패 시 이유를 붙여 한 번 더) ----------
+  async function translate(opt) {
+    const { key, round, sentence, onPartial, fetchImpl } = opt;
+    const base = `세계 상태: ${jtxt(round.world.state())}\n법전: ${jtxt(round.world.lawBook())}\n플레이어 문장: "${sentence}"`;
+    const calls = [];
+    let r = await call({ key, system: L_SYS, parts: [{ text: base }], schema: L_SCHEMA, onPartial, fetchImpl });
+    calls.push(r);
+    let errs = OL.validateItems(r.json.법, round.world, '플레이어', 0);
+    if (errs.length) {
+      r = await call({ key, system: L_SYS, parts: [{ text: base + `\n\n앞 답이 실행되지 않았다. 이유: ${errs.join(' / ')}\n고쳐서 다시 써라. 이 세계 물리로 도저히 안 되면 법은 빈 목록으로 두고, 해석에 '이 세계 물리로는 못 써요 — ○○○로 바꿔 볼까요?'처럼 바꿔 쓸 문장을 제안해라.` }], schema: L_SCHEMA, onPartial, fetchImpl });
+      calls.push(r);
+      errs = OL.validateItems(r.json.법, round.world, '플레이어', 0);
+    }
+    return { out: r.json, errs, calls, retried: calls.length > 1 };
+  }
+
+  // ---------- R: 트집 ----------
+  function rUserText(dep, sentence) {
+    const s = dep.summary.map(x => `[${x.번호}] (${x.종류}) ${x.내용}${x.x !== undefined ? ` @(${x.x},${x.y})` : ''}`).join('\n');
+    return `세계 상태: ${jtxt(dep.state)}\n법전: ${jtxt(dep.book)}\n` + (dep.r1 ? R1_NOTE + '\n' : `플레이어의 마지막 문장: ${sentence ? '"' + sentence + '"' : '(아직 없음)'}\n`) +
+      `측정 요약:\n${s}\n마우스 궤적(지난 5초, 0.1초 간격): ${jtxt(dep.trail)}\n남은 트집 법: ${dep.left}개. 출발 이유: ${dep.kind}`;
+  }
+  async function trick(opt) {
+    const { key, dep, sentence, image, onPartial, fetchImpl, world } = opt;
+    const parts = [{ text: rUserText(dep, sentence) }];
+    if (image) parts.push({ inlineData: { mimeType: 'image/jpeg', data: image } });
+    const calls = [];
+    let r = await call({ key, system: R_SYS, parts, schema: R_SCHEMA, onPartial, fetchImpl });
+    calls.push(r);
+    const lawItems = (r.json.법 && r.json.법.법) || [];
+    let lawErrs = world ? OL.validateItems(lawItems, world, '트집', 0) : [];
+    let ver = OL.verifyObservations(r.json, dep.summary);
+    const out = Object.assign({}, r.json);
+    // 첫 판 R1만: 인용 대사가 걸러지면 판 시작 20초 안일 때 대사만 한 번 다시(법은 다시 받지 않음, 자원 안 씀) — 5-1 규칙 4
+    const canRetry = typeof opt.canRetry === 'function' ? opt.canRetry() : opt.canRetry !== false;
+    const retried = !!(dep.r1 && !ver.quoteOk && canRetry);
+    // 트집 법이 형식 검사에 걸리면 이유를 붙여 같은 AI에게 법만 한 번 다시(기획서 5-4: 모든 법 공통). 또 걸리면 법 없이 지나가고 자원도 안 씀
+    const lawRetried = lawErrs.length > 0;
+    const jobs = [];
+    if (retried) {
+      const why = ver.dropped.length ? `걸러진 본것: ${ver.dropped.map(d => `[${d.번호}] ${d.내용}`).join(' / ')}` : '인용대사가 본것 번호를 근거로 달지 않았거나, 요약에 없는 숫자·글을 썼다';
+      jobs.push(call({ key, system: R_SYS, parts: [{ text: rUserText(dep, sentence) + `\n\n앞에 쓴 본것·인용대사가 측정 요약과 맞지 않았다(${why}). 측정 요약 줄의 값만 그대로 써서 본것과 인용대사만 다시 써라.` }], schema: R_RETRY_SCHEMA, fetchImpl })
+        .then(r2 => { calls.push(r2); out.본것 = r2.json.본것; out.인용대사 = r2.json.인용대사; ver = OL.verifyObservations(out, dep.summary); }));
+    }
+    if (lawRetried) {
+      jobs.push(call({ key, system: R_SYS, parts: [{ text: rUserText(dep, sentence) + `\n\n앞에 쓴 법: ${jtxt(r.json.법 || {})}\n이 법이 실행되지 않았다. 이유: ${lawErrs.join(' / ')}\n고쳐서 법만 다시 써라.` }], schema: R_LAW_SCHEMA, fetchImpl })
+        .then(r3 => { calls.push(r3); const law = r3.json.법 || {}; lawErrs = world ? OL.validateItems(law.법 || [], world, '트집', 0) : []; out.법 = law; }));
+    }
+    await Promise.all(jobs);
+    return { out, ver, lawErrs, calls, retried, lawRetried };
+  }
+
+  // ---------- G: 판 짓기 ----------
+  async function build(opt) {
+    const { key, prev, onPartial, fetchImpl } = opt;
+    const text = prev ? `지난 판 요약: ${jtxt(prev)}\n이번 판을 새로 지어라. 지난 판 플레이어의 버릇을 찌르는 방향으로.` : '첫 판을 지어라.';
+    const calls = [];
+    let r = await call({ key, system: G_SYS, parts: [{ text }], schema: G_SCHEMA, onPartial, fetchImpl, totalMs: 60000 });
+    calls.push(r);
+    const check = (j) => { const w = new OL.World(); const e = w.build(j.물체); if (e.length) return e; return OL.validateItems((j.트집첫법 || {}).법 || [], w, '트집', 0); };
+    let errs = check(r.json);
+    if (errs.length) {
+      r = await call({ key, system: G_SYS, parts: [{ text: text + `\n앞 답이 실행되지 않았다: ${errs.join(' / ')}. 고쳐서 다시.` }], schema: G_SCHEMA, onPartial, fetchImpl, totalMs: 60000 });
+      calls.push(r); errs = check(r.json);
+    }
+    return { out: r.json, errs, calls };
+  }
+
+  // 원가(기획서 3-1, 2027-01 가격 $1.50/$7.50, 1,450원)
+  function won(usage, inP = 1.5, outP = 7.5) {
+    if (!usage) return 0;
+    const i = usage.promptTokenCount || 0, o = (usage.candidatesTokenCount || 0) + (usage.thoughtsTokenCount || 0);
+    return (i * inP + o * outP) / 1e6 * 1450;
+  }
+
+  return { MODEL, call, repair, translate, trick, build, won, L_SYS, R_SYS, G_SYS, L_SCHEMA, R_SCHEMA, G_SCHEMA, rUserText, FIRST_CHUNK_MS };
+});
+
+</script>
+<script>
+// 한 줄 법칙 — 회색 상자 화면. 판단은 전부 실제 모델(ai.js), 계산은 엔진(core.js).
+(function () {
+  'use strict';
+  const OL = window.OL, AI = window.OLAI;
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), cx = cv.getContext('2d');
+  const KEY_STORE = 'ol.key';
+  const st = { R: null, roundNo: 0, prev: null, eye: { x: 880, y: 60, tx: 880, ty: 60 }, replays: [], building: null, lastSentence: '', dcQueue: [], deferred: [], pending: 0, calls: [], fetchImpl: null };
+  window.__OL = st; // 시험(e2e)용 손잡이
+
+  // ---------- 키 ----------
+  function getKey() { try { return localStorage.getItem(KEY_STORE) || ''; } catch (_) { return ''; } }
+  function setKey(k) { try { if (k) localStorage.setItem(KEY_STORE, k); else localStorage.removeItem(KEY_STORE); } catch (_) {} }
+  function showKeyPanel(msg) { $('keyPanel').hidden = false; $('keyMsg').textContent = msg || ''; $('keyInput').value = ''; $('keyInput').focus(); }
+  // 키 저장 버튼은 하나의 처리만 둔다: 끊긴 호출이 기다리면 그걸 다시 잇고, 아니면 판을 연다(독립 점검: '키 바꾸기'가 이 처리를 옛 호출로 영영 바꿔 끼우던 것)
+  $('keySave').onclick = () => { const k = $('keyInput').value.trim(); if (k.length < 10) { $('keyMsg').textContent = '키가 너무 짧아요.'; return; } setKey(k); $('keyPanel').hidden = true; if (st.dcQueue.length) resume(); else if (!st.R) newRound(); };
+  $('keyForget').onclick = () => { setKey(''); showKeyPanel('키를 지웠어요. 다시 넣어 주세요.'); };
+  const key = () => getKey() || (st.testKey || '');
+
+  // ---------- 호출 기록(지연 표시) ----------
+  function logCall(name, r, extra) {
+    st.calls.unshift({ name, first: r && r.firstMs, total: r && r.totalMs, won: r ? AI.won(r.usage) : 0, extra });
+    st.calls = st.calls.slice(0, 8);
+    $('calls').innerHTML = st.calls.map(c => `<li>${esc(c.name)} · 첫 조각 ${sec(c.first)} · 끝 ${sec(c.total)} · ${c.won.toFixed(1)}원${c.extra ? ' · ' + esc(c.extra) : ''}</li>`).join('');
+  }
+  const sec = (ms) => ms === null || ms === undefined ? '-' : (ms / 1000).toFixed(1) + '초';
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- 연결 끊김 (가짜로 대신 움직이는 것 없음) ----------
+  // 끊긴 호출은 줄을 세운다: 둘이 같이 끊겨도 하나를 잃지 않게(독립 점검: 두 번째가 첫 번째 재시도를 덮어 R이 판 끝까지 멈추던 것)
+  function disconnect(err, retry) {
+    if (st.R) st.R.paused = true;
+    st.dcQueue.push(retry);
+    $('dcWhy').textContent = whyText(err);
+    $('dc').hidden = false;
+  }
+  const isDown = () => st.dcQueue.length > 0;
+  // 끊긴 동안 도착한 답(법 적용)은 세계가 멈춘 채로 두고, 다시 이은 뒤에 적용한다
+  function whenLive(fn) { if (isDown()) st.deferred.push(fn); else fn(); }
+  function resume() {
+    const q = st.dcQueue, d = st.deferred; st.dcQueue = []; st.deferred = [];
+    $('dc').hidden = true; if (st.R) st.R.paused = false;
+    d.forEach(f => f()); q.forEach(f => f());
+  }
+  // 화면에는 기계 말(영어 오류 글)을 그대로 띄우지 않는다. 원래 글은 개발자 도구 콘솔에만.
+  function whyText(err) {
+    if (err) console.warn('트집 호출 실패', err.kind, err.message, err.detail || '');
+    const k = err && err.kind, m = (err && err.message) || '';
+    if (k === 'http' && /40[013]/.test(m)) return '키가 맞지 않아요. 키를 다시 넣어 볼까요?';
+    if (k === 'http' && /429/.test(m)) return '모델 쪽 사용량이 가득 찼어요. 잠깐 뒤에 다시 이어요.';
+    if (k === 'http') return '모델 쪽에서 답을 못 줬어요. 다시 이어 볼까요?';
+    if (k === 'timeout') return /첫 조각/.test(m) ? '트집이 10초 넘게 대답이 없어요.' : '답이 너무 오래 걸렸어요.';
+    if (k === 'network') return '인터넷이 끊겼거나 막혔어요.';
+    if (k === 'schema') return '판을 못 지었어요. 다시 지어 볼까요?';
+    if (k === 'json') return '답이 깨져서 왔어요. 다시 물어볼까요?';
+    return '잠깐 이어지지 않았어요.';
+  }
+  $('dcRetry').onclick = () => { if (isDown()) resume(); };
+  $('dcKey').onclick = () => { $('dc').hidden = true; showKeyPanel('새 키를 넣고 다시 이어요.'); }; // 끊긴 줄은 그대로 두고, 키 저장 버튼이 이어 줌
+
+  // ---------- 판 짓기 (G) ----------
+  function newRound() {
+    if (!key()) { showKeyPanel(); return; }
+    st.roundNo++; const first = st.roundNo === 1;
+    st.R = null; st.replays = []; st.building = { objs: [], t0: performance.now() };
+    $('seen').innerHTML = ''; say(''); $('end').hidden = true; $('book').innerHTML = '';
+    $('status').textContent = '판 짓는 중…';
+    AI.build({ key: key(), prev: st.prev, fetchImpl: st.fetchImpl, onPartial: (p) => { if (p.물체) st.building.objs = p.물체.filter(o => o && o.이름 && o.x !== undefined && o.y !== undefined && o.너비 && o.높이); } })
+      .then(g => {
+        logCall('G 판 짓기', g.calls[g.calls.length - 1], g.calls.length > 1 ? '다시 물음' : '');
+        if (g.errs.length) { const e = new Error('판을 못 지었어요: ' + g.errs[0]); e.kind = 'schema'; st.roundNo--; disconnect(e, newRound); return; }
+        start(g.out, first);
+      })
+      .catch(e => { st.roundNo--; disconnect(e, newRound); });
+  }
+  function start(g, first) {
+    const R = new OL.Round({ firstRound: first, seed: Date.now() % 100000 });
+    R.world.build(g.물체); st.R = R; st.building = null; st.goal = g.목표;
+    const f = g.트집첫법;
+    const res = R.addLaw('트집', f.문장, f.해석, f.법);
+    say(res.ok ? f.문장 : '');
+    R.on('rDepart', runTrick);
+    R.on('end', onEnd);
+    R.on('fail', (d) => flash(`실패 ${d.n}/${OL.LOSE_FAILS} — ${d.kind}`));
+    R.on('lockedPress', () => { $('hint').classList.remove('shake'); void $('hint').offsetWidth; $('hint').classList.add('shake'); });
+    R.on('law', renderBook); R.on('release', renderBook); R.on('held', renderBook);
+    $('goal').textContent = `${st.roundNo}판 · ${g.목표 || ''}`;
+    $('status').textContent = '';
+    setLock(R.inputLocked);
+    renderBook();
+  }
+  function setLock(on) { $('say').readOnly = on; $('say').placeholder = on ? '먼저 공을 던져 보세요' : '이 세계의 법을 한 줄 쓰세요'; $('hint').hidden = !on; }
+
+  // ---------- 트집 (R) ----------
+  function snapshot() { // 화면 그림 1장(640×360 JPEG)
+    try { const c = document.createElement('canvas'); c.width = 640; c.height = 360; c.getContext('2d').drawImage(cv, 0, 0, 640, 360); return c.toDataURL('image/jpeg', 0.6).split(',')[1]; } catch (_) { return null; }
+  }
+  function runTrick(dep) {
+    const R = st.R; if (!R) return;
+    $('think').textContent = '트집이 보는 중…';
+    const image = snapshot();
+    const go = () => AI.trick({ key: key(), dep, sentence: dep.r1 ? null : st.lastSentence, image, world: R.world, fetchImpl: st.fetchImpl, canRetry: () => R.t < 20, onPartial: (p) => { if (p.볼곳 && isFinite(p.볼곳.x) && isFinite(p.볼곳.y)) { st.eye.tx = p.볼곳.x; st.eye.ty = p.볼곳.y; } } })
+      .then(r => {
+        logCall(dep.r1 ? 'R1 트집(손만)' : 'R 트집', r.calls[0], [r.retried ? '대사 다시 물음' : '', r.lawRetried ? '법 다시 물음' : '', `본것 ${r.ver.seen.length}/${(r.out.본것 || []).length}`].filter(Boolean).join(' · '));
+        $('think').textContent = '';
+        whenLive(() => {
+          if (st.R !== R) return;
+          showSeen(r.ver.seen, dep, R);
+          say(r.ver.line, r.ver.usedFallback);
+          const law = r.out.법 || {};
+          if (r.lawErrs.length) { console.warn('트집 법 형식 오류', r.lawErrs); flash('트집이 법을 못 세웠어요.'); }
+          else if (R.result) { R.lateLaw(R._mk('트집', law.해석 || '', law.해석, law.법 || [])); renderBook(); }
+          else { const a = R.addLaw('트집', law.해석 || '', law.해석, law.법 || []); if (!a.ok) { console.warn('트집 법 적용 안 됨', a.errs); flash(/자원/.test(a.errs[0]) ? '트집의 법이 바닥났어요.' : '트집이 법을 못 세웠어요.'); } }
+          R.rDone();
+        });
+      })
+      .catch(e => { $('think').textContent = ''; disconnect(e, go); });
+    go();
+  }
+  function showSeen(seen, dep, R) {
+    if (!seen.length) return; // 통과한 관찰이 없으면 칸은 그대로(첫 판이면 빈 채로)
+    $('seen').innerHTML = seen.slice(0, 3).map(o => `<li><b>${esc(o.종류)}</b> ${esc(String(o.내용).replace(/\s*@\(\d+,\s*\d+\)/g, ''))}</li>`).join(''); // 자리 숫자(@x,y)는 화면에 그리므로 글에선 뺌
+    const until = R.t + 1.6;
+    for (const o of seen) {
+      const m = o.측정 || {};
+      if (o.종류 === '끌기') { const d = R.rec.drags[R.rec.drags.length - 1]; if (d) st.replays.push({ kind: 'path', pts: d.pts.map(p => [p.x, p.y]), until }); }
+      else if (o.종류 === '마우스') st.replays.push({ kind: 'path', pts: dep.trail, until, ring: m.x !== undefined ? [m.x, m.y] : null });
+      else if (o.종류 === '실패' && m.x !== undefined) st.replays.push({ kind: 'ring', x: m.x, y: m.y, until: R.t + 3 });
+    }
+  }
+  function say(text, fallback) { $('trick').textContent = text ? '트집: ' + text : ''; $('trick').dataset.fb = fallback ? '1' : ''; }
+  function flash(t) { $('flash').textContent = t; clearTimeout(flash.h); flash.h = setTimeout(() => $('flash').textContent = '', 2600); }
+
+  // ---------- 내 법 (L) ----------
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const R = st.R; if (!R || R.result) return;
+    if (R.pressLocked()) return;
+    const s = $('say').value.trim(); if (!s) return;
+    R.rec.key(R.t, s, true); $('say').value = ''; st.lastSentence = s;
+    const t0 = performance.now(); let shown = false;
+    $('interp').textContent = `「${s}」 옮기는 중…`;
+    const tick = setInterval(() => { if (!shown) $('interp').textContent = `「${s}」 옮기는 중… ${((performance.now() - t0) / 1000).toFixed(1)}초`; }, 100);
+    const go = () => AI.translate({ key: key(), round: R, sentence: s, fetchImpl: st.fetchImpl, onPartial: (p, ms) => { if (p.해석 && !shown && /[.다요]$|\S{8,}/.test(p.해석)) { shown = true; $('interp').textContent = `「${s}」 → ${p.해석} (해석 ${(ms / 1000).toFixed(1)}초)`; } } })
+      .then(r => {
+        clearInterval(tick);
+        const c = r.calls[r.calls.length - 1];
+        logCall('L 법 옮기기', c, r.retried ? '형식 오류로 다시 물음' : '');
+        whenLive(() => {
+          if (st.R !== R) return;
+          if (r.errs.length || !(r.out.법 || []).length) { if (r.errs.length) console.warn('내 법 형식 오류', r.errs); $('interp').textContent = `「${s}」 → ${r.out.해석 || '이 세계 물리로는 못 써요'} (실행 안 됨)`; return; }
+          const a = R.addLaw('플레이어', s, r.out.해석, r.out.법);
+          if (!a.ok) { console.warn('내 법 적용 안 됨', a.errs); $('interp').textContent = `「${s}」 → 그새 세계가 바뀌어 못 썼어요. 다시 써 볼까요?`; return; }
+          $('interp').textContent = `「${s}」 → ${r.out.해석} (해석 ${sec(c.firstMs)} · 적용 ${sec(performance.now() - t0)})`;
+          R.playerLawApplied();
+        });
+      })
+      .catch(e => { clearInterval(tick); disconnect(e, go); });
+    go();
+  });
+  $('say').addEventListener('input', () => { if (st.R) st.R.rec.key(st.R.t, $('say').value, false); });
+  $('say').addEventListener('pointerdown', () => { if (st.R) st.R.pressLocked(); });
+  $('say').addEventListener('keydown', (e) => { if (st.R && st.R.inputLocked && e.key.length === 1) { e.preventDefault(); st.R.pressLocked(); } });
+
+  // ---------- 법전 ----------
+  function renderBook() {
+    const R = st.R; if (!R) return;
+    const label = { live: '살아 있음', held: '반격 창 대기', struck: '늦어서 무효', gone: '풀림', new: '' };
+    $('book').innerHTML = R.world.laws.slice(-8).map(l => `<li class="${l.주인 === '트집' ? 't' : 'p'} ${l.state}"><b>${esc(l.주인)}</b> ${esc(l.해석 || l.문장)} <i>${label[l.state] || ''}</i></li>`).join('');
+  }
+
+  // ---------- 판 끝 ----------
+  function onEnd(d) {
+    const R = st.R; renderBook();
+    const sum = R.rec.summary(R.t, { includeText: true });
+    st.prev = { 결과: d.kind, 걸린초: Math.round(R.t), 실패: R.rec.fails.length, 내법: R.world.laws.filter(l => l.주인 === '플레이어').map(l => l.문장), 측정요약: sum.map(s => s.내용) };
+    $('endTitle').textContent = d.kind === '통과' ? `${st.roundNo}판 통과 (${Math.round(R.t)}초)` : d.kind === '패배' ? `${st.roundNo}판 — 트집 승 (실패 ${OL.LOSE_FAILS}번)` : `${st.roundNo}판 무승부 (90초)`;
+    $('endSeen').textContent = '이번 판 기록: ' + sum.slice(0, 4).map(s => s.내용).join(' · ');
+    $('end').hidden = false;
+  }
+  $('next').onclick = () => newRound();
+  $('again').onclick = () => { st.roundNo--; newRound(); };
+
+  // ---------- 손 (던지기·마우스) ----------
+  let drag = null;
+  function pt(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * OL.W / r.width, y: (e.clientY - r.top) * OL.H / r.height }; }
+  cv.addEventListener('pointerdown', (e) => {
+    const R = st.R; if (!R || R.paused) return; const p = pt(e);
+    R.world.cursor = p;
+    if (R.canThrow() && R.nearBall(p.x, p.y)) { drag = p; R.rec.dragStart(R.t, p.x, p.y); cv.setPointerCapture(e.pointerId); }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const R = st.R; if (!R) return; const p = pt(e); R.world.cursor = p; R.rec.pointer(R.t, p.x, p.y, R.world);
+    if (drag) { const b = R.world.get('공'); R.rec.dragMove(R.t, p.x, p.y, b.x, b.y); drag.cur = p; }
+  });
+  cv.addEventListener('pointerup', (e) => {
+    const R = st.R; if (!R || !drag) return; const p = pt(e); const b = R.world.get('공');
+    const dx = p.x - b.x, dy = p.y - b.y; drag = null;
+    if (Math.hypot(dx, dy) < 12) { R.rec.drag = null; return; }
+    R.throwBall(dx, dy); setLock(R.inputLocked);
+  });
+
+  // ---------- 그리기 ----------
+  function draw() {
+    const R = st.R; cx.clearRect(0, 0, OL.W, OL.H);
+    cx.fillStyle = '#ecebe7'; cx.fillRect(0, 0, OL.W, OL.H);
+    if (st.building) { for (const o of st.building.objs) drawObj({ 이름: o.이름, 모양: o.모양, x: o.x, y: o.y, w: o.너비, h: o.높이, p: { 색: o.색 || '#999', 크기배율: 1, 투명도: 1, 표정: '' } }); cx.fillStyle = '#444'; cx.font = '16px sans-serif'; cx.fillText(`판 짓는 중… ${((performance.now() - st.building.t0) / 1000).toFixed(1)}초`, 20, 30); return; }
+    if (!R) return;
+    const w = R.world;
+    for (const s of w.springs) { const a = w.pos(s.a), b = w.pos(s.b); if (a && b) { cx.strokeStyle = '#666'; cx.setLineDash([4, 4]); line(a.x, a.y, b.x, b.y); cx.setLineDash([]); } }
+    for (const o of w.objs) if (!o.removed && !o.hidden) drawObj(o);
+    for (const p of w.particles) { cx.fillStyle = '#777'; cx.globalAlpha = Math.max(0, p.life); cx.fillRect(p.x - 2, p.y - 2, 4, 4); cx.globalAlpha = 1; }
+    for (const s of w.signs) { const p = s.on ? w.pos(s.on) : { x: s.x, y: s.y }; if (p) { cx.fillStyle = '#333'; cx.font = '13px sans-serif'; cx.fillText(s.text, p.x - 20, p.y - 26); } }
+    for (const b of w.bubbles) { const p = w.pos(b.on); if (p) bubble(p.x, p.y - 30, b.text); }
+    // 다시 그리기(트집이 본 것)
+    st.replays = st.replays.filter(r => r.until > R.t);
+    for (const r of st.replays) {
+      cx.strokeStyle = '#b3261e'; cx.lineWidth = 2;
+      if (r.kind === 'path' && r.pts && r.pts.length > 1) { cx.setLineDash([6, 5]); cx.beginPath(); cx.moveTo(r.pts[0][0], r.pts[0][1]); for (const q of r.pts) cx.lineTo(q[0], q[1]); cx.stroke(); cx.setLineDash([]); if (r.ring) ring(r.ring[0], r.ring[1], 34); }
+      if (r.kind === 'ring') ring(r.x, r.y, 26);
+      cx.lineWidth = 1;
+    }
+    // 겨누기 선
+    if (drag && drag.cur) { const b = w.get('공'); cx.strokeStyle = '#333'; cx.setLineDash([3, 4]); line(b.x, b.y, b.x - (drag.cur.x - b.x), b.y - (drag.cur.y - b.y)); cx.setLineDash([]); }
+    // 트집의 눈
+    const e = st.eye; e.x += (e.tx - e.x) * 0.12; e.y += (e.ty - e.y) * 0.12;
+    cx.fillStyle = '#1d1d1d'; cx.beginPath(); cx.arc(e.x, e.y, 7, 0, 7); cx.fill();
+    if (R.inputLocked && w.get('공').atHome) { const b = w.get('공'); cx.fillStyle = '#333'; cx.font = '15px sans-serif'; cx.fillText('공을 끌어 당겼다 놓아 던져 보세요', b.x - 40, b.y - 40); }
+    // HUD
+    const left = R.trickLeft(), win = Math.max(0, R.windowUntil - R.t);
+    $('hud').textContent = `${Math.floor(R.t)}초/90 · 트집 법 ${'●'.repeat(left)}${'○'.repeat(OL.TRICK_PER_ROUND - left)} · 실패 ${R.rec.fails.length}/${OL.LOSE_FAILS}` + (win > 0 ? ` · 반격 창 ${win.toFixed(1)}초` : '') + (R.held.length ? ` · 대기 ${R.held.length}` : '');
+  }
+  function drawObj(o) {
+    const s = o.p.크기배율 || 1, ww = o.w * s, hh = o.h * s;
+    cx.globalAlpha = o.p.투명도 === undefined ? 1 : Math.max(0.2, o.p.투명도);
+    cx.fillStyle = o.이름 === '구멍' ? '#1a1a1a' : o.이름 === '공' ? '#fafafa' : (o.p.색 || '#999');
+    cx.strokeStyle = o.위험 ? '#b3261e' : '#555';
+    cx.lineWidth = o.위험 ? 2 : 1;
+    if (o.모양 === '동그라미') { cx.beginPath(); cx.arc(o.x, o.y, ww / 2, 0, 7); cx.fill(); cx.stroke(); }
+    else if (o.모양 === '세모') { cx.beginPath(); cx.moveTo(o.x, o.y - hh / 2); cx.lineTo(o.x + ww / 2, o.y + hh / 2); cx.lineTo(o.x - ww / 2, o.y + hh / 2); cx.closePath(); cx.fill(); cx.stroke(); }
+    else { cx.fillRect(o.x - ww / 2, o.y - hh / 2, ww, hh); cx.strokeRect(o.x - ww / 2, o.y - hh / 2, ww, hh); }
+    if (o.위험) { cx.strokeStyle = '#b3261e'; for (let x = -ww / 2; x < ww / 2; x += 8) line(o.x + x, o.y + hh / 2, o.x + x + 4, o.y - hh / 2); }
+    cx.globalAlpha = 1; cx.lineWidth = 1;
+    // 이름표: 출발대는 공이 위에 앉으므로 아래에. 표정은 이름표 옆(공은 이름표가 없으니 공 위)에 — 물체 위에 글을 겹쳐 쓰지 않음
+    const below = o.이름 === '출발대', ly = below ? o.y + hh / 2 + 13 : o.y - hh / 2 - 4;
+    cx.fillStyle = '#555'; cx.font = '11px sans-serif';
+    const label = o.이름 === '공' || o.이름 === '바닥' ? '' : o.이름;
+    const face = o.p.표정 ? (label ? ` (${o.p.표정})` : o.p.표정) : '';
+    if (label || face) cx.fillText(label + face, label ? o.x - ww / 2 : o.x - cx.measureText(face).width / 2, label ? ly : o.y - hh / 2 - 6);
+  }
+  const line = (a, b, c, d) => { cx.beginPath(); cx.moveTo(a, b); cx.lineTo(c, d); cx.stroke(); };
+  const ring = (x, y, r) => { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke(); };
+  function bubble(x, y, t) { cx.font = '13px sans-serif'; const w = cx.measureText(t).width + 12; cx.fillStyle = '#fff'; cx.strokeStyle = '#555'; cx.fillRect(x - w / 2, y - 18, w, 22); cx.strokeRect(x - w / 2, y - 18, w, 22); cx.fillStyle = '#222'; cx.fillText(t, x - w / 2 + 6, y - 2); }
+
+  // ---------- 고리 ----------
+  let last = performance.now(), acc = 0;
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now; acc += dt;
+    while (acc >= 1 / 60) { if (st.R && !isDown()) st.R.step(1 / 60); acc -= 1 / 60; }
+    draw(); requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  st.boot = () => { if (key()) newRound(); else showKeyPanel(); };
+  if (!window.__OL_NO_BOOT) st.boot();
+})();
+
+</script>
+</body>
+</html>
