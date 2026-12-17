@@ -214,7 +214,7 @@ html:not(.js) #pre { display: none; }
 .stores { list-style: none; margin: 1.25rem 0 2.25rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); border-top: 1px solid var(--sheet-line); border-bottom: 1px solid var(--sheet-line); }
 .stores li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.85rem 1.25rem 0.85rem 0; }
 .stores li + li { border-left: 1px solid var(--sheet-line); padding-left: 1.25rem; }
-.stores li:last-child { padding-right: 0; }
+.stores li:last-child { padding-right: 1.25rem; }
 .store-n { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; color: var(--sheet-ink-2); }
 .store-c { font-family: var(--serif); font-size: 1.5rem; line-height: 1; color: var(--sheet-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .store-c b { font-weight: 400; }
