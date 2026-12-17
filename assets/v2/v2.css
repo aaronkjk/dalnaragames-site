@@ -198,6 +198,32 @@ html:not(.js) #pre { display: none; }
 .fx { margin: 0.2rem 0 0; font-size: 0.9375rem; color: var(--sheet-ink); font-variant-numeric: tabular-nums; }
 .g-act { grid-area: act; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
 .buy { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+/* 2026-12-17: 줄마다 놓던 테두리 단추 둘(9줄 × 2 = 18개)을 작은 글 링크로 — 단추 벽을 없애고 목록은 이름·숫자에 눈이 가게 */
+.stl-w { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; justify-content: flex-end; }
+.stl { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 0.15rem; font-size: 0.8125rem; font-weight: 600; line-height: 1; color: var(--sheet-ink); text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.7rem) / 0 1px no-repeat; transition: background-size .2s var(--ease-out), color .2s; }
+.stl span[aria-hidden] { font-size: 0.75rem; color: var(--sheet-red); transition: transform .16s var(--ease-out); }
+.stl:hover, .stl:focus-visible { background-size: 100% 1px; }
+.stl:hover span[aria-hidden], .stl:focus-visible span[aria-hidden] { transform: translate(0.125rem, -0.125rem); }
+.stl-dot { color: var(--sheet-ink-2); font-size: 0.8125rem; }
+/* 게임 머리 아래 한 줄: 앱인토스(토스 앱 안에서도 할 수 있다는 사실) */
+.g-note { margin: 1rem 0 0; font-size: 0.875rem; line-height: 1.6; color: var(--sheet-ink-2); }
+.g-note:empty { display: none; }
+.apps .g-note { color: var(--on-ink-2); }
+/* 2026-12-17: 스토어 현황 띄 — "어디에 몇 개 나와 있나"를 숫자로 먼저 보여 줌 */
+.stores { list-style: none; margin: 1.25rem 0 2.25rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); border-top: 1px solid var(--sheet-line); border-bottom: 1px solid var(--sheet-line); }
+.stores li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.85rem 1.25rem 0.85rem 0; }
+.stores li + li { border-left: 1px solid var(--sheet-line); padding-left: 1.25rem; }
+.stores li:last-child { padding-right: 0; }
+.store-n { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; color: var(--sheet-ink-2); }
+.store-c { font-family: var(--serif); font-size: 1.5rem; line-height: 1; color: var(--sheet-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.store-c b { font-weight: 400; }
+@media (max-width: 40em) {
+  .stores li { flex-direction: column; align-items: flex-start; gap: 0.15rem; padding-right: 0.5rem; }
+  .stores li + li { padding-left: 0.75rem; }
+  .store-n { font-size: 0.75rem; letter-spacing: 0.02em; }
+  .store-c { font-size: 1.375rem; }
+}
 .key.st-k { min-height: 2.75rem; padding: 0 0.85rem; font-size: 0.8125rem; gap: 0.3rem; }
 .key.st-k span[aria-hidden] { font-size: 0.75rem; transition: transform .16s var(--ease-out); }
 .key.st-k:hover span[aria-hidden] { transform: translate(0.125rem, -0.125rem); }
@@ -208,7 +234,7 @@ html:not(.js) #pre { display: none; }
 /* 넓은 화면: 오른쪽 먹 테두리(줄에 손을 올리거나 초점을 두면 그 게임 화면, 먹이 위에서 아래로 번지듯 바뀜) */
 .g-view { display: none; }
 @media (min-width: 64em) {
-  .g-body { grid-template-columns: minmax(0, 1fr) 17.5rem; gap: 3.5rem; }
+  .g-body { grid-template-columns: minmax(0, 1fr) 19rem; gap: 3.5rem; }
   .g-view { display: block; position: sticky; top: 6.5rem; align-self: start; padding-top: 1.5rem; }
 }
 .g-frame { position: relative; aspect-ratio: 9 / 16; border: 1.5px solid var(--sheet-ink); background: var(--sheet); box-shadow: 0.5rem 0.5rem 0 var(--sheet-ink); }
@@ -216,8 +242,14 @@ html:not(.js) #pre { display: none; }
 .g-m img, .g-m video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .g-m.swap { animation: ink-wipe .22s var(--ease-out); }
 @keyframes ink-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-.g-cap { margin: 1.25rem 0 0; display: flex; align-items: baseline; gap: 0.6rem; font-family: var(--title); font-size: 1.25rem; line-height: 1.3; }
+.g-cap { margin: 1.25rem 0 0; display: flex; align-items: baseline; gap: 0.6rem; font-family: var(--title); font-size: clamp(1.25rem, 1.6vw, 1.625rem); line-height: 1.3; }
 .g-cap-no { font-family: var(--serif); font-size: 1rem; color: var(--sheet-red); }
+/* 넓은 화면: 목록과 화면 사이에 가는 먹 세로줄 — 두 단이 한 판으로 읽히게 */
+@media (min-width: 64em) {
+  .g-body { position: relative; }
+  .g-body::after { content: ""; position: absolute; top: 1.5rem; bottom: 1rem; right: calc(19rem + 1.75rem); width: 1px; background: var(--sheet-line); }
+  .apps .g-body::after { display: none; }
+}
 
 /* ── 3. 앱: 먹 바탕(게임은 한지 — 한 화면에서 둘이 갈림) ── */
 .apps { position: relative; background: var(--ink); color: var(--on-ink); }
@@ -232,6 +264,16 @@ html:not(.js) #pre { display: none; }
 .a-row .ic { width: 5.5rem; height: 5.5rem; border-color: #3a3830; background: #2a2a2e; }
 .a-k { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; color: #e0614b; }
 .a-row .kd { color: var(--on-ink-2); }
+/* 2026-12-17: 나온 앱 둘은 크게(먹 바탕 위 큰 이름·큰 아이콘), 심사 중 둘은 작게 */
+.a-row.fe { padding: 2.25rem 0; grid-template-columns: 6.5rem minmax(0, 1fr) auto; }
+.a-row.fe .ic { width: 6.5rem; height: 6.5rem; }
+.a-row.fe .nm { font-size: clamp(1.875rem, 3vw, 2.5rem); }
+.a-row.fe .kd { font-size: 1rem; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.chip { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.75rem; padding: 0 0.85rem; font-size: 0.8125rem; font-weight: 600; line-height: 1; color: var(--on-ink); border: 1px solid #5a5952; border-radius: 999px; text-decoration: none; transition: border-color .2s, background-color .2s; }
+.chip span[aria-hidden] { font-size: 0.75rem; color: #e0614b; }
+.chip:hover, .chip:focus-visible { border-color: var(--on-ink); background: #26272c; }
+.chip-t { color: var(--on-ink-2); border-style: dashed; }
 .apps .key { box-shadow: 0 0.1875rem 0 #000; border-color: #000; }
 .apps .key:active { box-shadow: 0 0 0 #000; }
 [data-mode="dark"] .apps .num, [data-mode="dark"] .apps .a-k { color: #f08068; }   /* 어둡게: 앱 바탕을 한 단계 밝혀서 붉은 글도 한 단계 밝게(대비 4.5 넘게) */
@@ -320,8 +362,12 @@ html:not(.js) #pre { display: none; }
   .g-row .ic { width: 3.5rem; height: 3.5rem; }
   .a-row { grid-template-columns: 4rem minmax(0, 1fr); grid-template-areas: "ic txt" "ic act"; column-gap: 1rem; row-gap: 0.75rem; align-items: start; padding: 1.5rem 0; }
   .a-row .ic { width: 4rem; height: 4rem; }
+  .a-row.fe { grid-template-columns: 4.5rem minmax(0, 1fr); padding: 1.75rem 0; }
+  .a-row.fe .ic { width: 4.5rem; height: 4.5rem; }
+  .chips { justify-content: flex-start; }
   .g-act { justify-self: start; align-items: flex-start; }
   .buy { justify-content: flex-start; }
+  .stl-w { justify-content: flex-start; }
   .apps .g-wrap { padding-top: 3rem; padding-bottom: 3rem; }
 }
 /* 좁은 화면·글자를 크게 키운 화면(em이라 글자 크기를 따름): 소리 단추는 그림만 */
